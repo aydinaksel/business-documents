@@ -1,0 +1,16 @@
+[package]
+name = "business-documents"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+chrono.workspace = true
+document-layout.workspace = true
+printpdf.workspace = true
+rust_decimal.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

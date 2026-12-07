@@ -1,0 +1,255 @@
+use document_layout::{Area, Canvas, LineText, Placement, Weight, WrappedText};
+use rust_decimal::Decimal;
+
+use crate::formatting::format_figure;
+use crate::problem::{DocumentProblem, Reason, parse_line};
+use crate::style::{
+    BASELINE_OFFSET_STEPS, CellKind, HALF_PAGE_COLUMNS, MUTED_BODY, PADDING_COLUMNS, PAGE_COLUMNS,
+    ROW_STEPS, draw_cell, draw_text,
+};
+
+const DETAILS_FIRST_STEP: u16 = 14;
+const DETAIL_LABEL_COLUMNS: u16 = 24;
+pub(crate) const DETAIL_VALUE_CHARACTERS: usize = 20;
+
+const PARTY_HEADING_STEP: u16 = 33;
+const PARTY_BODY_STEP: u16 = 36;
+const PARTY_BODY_STEPS: u16 = 7;
+const PARTY_LINE_STEPS: u16 = 2;
+const PARTY_LINE_CHARACTERS: usize = 44;
+const MAXIMUM_PARTY_LINES: usize = 3;
+
+pub(crate) const TOTALS_FIRST_STEP: u16 = 104;
+const TOTAL_LABEL_FIRST_COLUMN: u16 = 74;
+const TOTAL_VALUE_FIRST_COLUMN: u16 = 86;
+pub(crate) const FIGURE_CHARACTERS: usize = 12;
+
+const COMMENTS_AREA: Area = Area::new(0, 70, TOTALS_FIRST_STEP, 15);
+const COMMENT_LINE_STEPS: u16 = 2;
+pub(crate) const COMMENT_LINE_CHARACTERS: usize = 66;
+pub(crate) const MAXIMUM_COMMENT_LINES: usize = 6;
+
+const PAGE_NUMBER_STEP: u16 = 122;
+
+pub(crate) type DetailValue = LineText<DETAIL_VALUE_CHARACTERS>;
+pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
+pub(crate) type Comments = WrappedText<COMMENT_LINE_CHARACTERS, MAXIMUM_COMMENT_LINES>;
+
+pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
+    field: impl Into<String>,
+    value: Decimal,
+) -> Result<LineText<MAXIMUM_CHARACTERS>, DocumentProblem> {
+    parse_line(field, &format_figure(value))
+}
+
+pub(crate) struct DetailRow<'value> {
+    pub(crate) label: &'static str,
+    pub(crate) value: Option<&'value DetailValue>,
+}
+
+pub(crate) fn draw_details(canvas: &mut Canvas, first_column: u16, rows: &[DetailRow<'_>]) {
+    let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
+    let value_columns = HALF_PAGE_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
+    let mut row_step = DETAILS_FIRST_STEP;
+    for row in rows {
+        let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
+        draw_cell(
+            canvas,
+            Area::new(first_column, DETAIL_LABEL_COLUMNS, row_step, ROW_STEPS),
+            CellKind::Label,
+        );
+        draw_cell(
+            canvas,
+            Area::new(value_first_column, value_columns, row_step, ROW_STEPS),
+            CellKind::Value,
+        );
+        let label_placement = Placement::StartAt {
+            column: first_column.saturating_add(PADDING_COLUMNS),
+        };
+        draw_text(
+            canvas,
+            row.label,
+            label_placement,
+            baseline_step,
+            Weight::Bold,
+        );
+        if let Some(value) = row.value {
+            let value_placement = Placement::EndAt {
+                column: first_column
+                    .saturating_add(HALF_PAGE_COLUMNS)
+                    .saturating_sub(PADDING_COLUMNS),
+            };
+            draw_text(
+                canvas,
+                value.as_str(),
+                value_placement,
+                baseline_step,
+                Weight::Regular,
+            );
+        }
+        row_step = row_step.saturating_add(ROW_STEPS);
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct PartyRecord {
+    pub name: String,
+    pub address_lines: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Party {
+    lines: Vec<LineText<PARTY_LINE_CHARACTERS>>,
+}
+
+impl Party {
+    pub(crate) fn parse(field: &str, record: &PartyRecord) -> Result<Self, DocumentProblem> {
+        let address_lines: Vec<&str> = record
+            .address_lines
+            .iter()
+            .map(|line| line.trim())
+            .filter(|line| !line.is_empty())
+            .collect();
+        let line_count = address_lines.len().saturating_add(1);
+        if line_count > MAXIMUM_PARTY_LINES {
+            return Err(DocumentProblem::new(
+                format!("{field}.address_lines"),
+                Reason::TooManyLines {
+                    lines: line_count,
+                    maximum: MAXIMUM_PARTY_LINES,
+                },
+            ));
+        }
+        let mut lines = vec![parse_line(format!("{field}.name"), &record.name)?];
+        for (index, line) in address_lines.into_iter().enumerate() {
+            lines.push(parse_line(format!("{field}.address_lines[{index}]"), line)?);
+        }
+        Ok(Self { lines })
+    }
+}
+
+pub(crate) fn draw_party(
+    canvas: &mut Canvas,
+    first_column: u16,
+    heading: &str,
+    party: Option<&Party>,
+) {
+    let centered = Placement::CenteredIn {
+        first_column,
+        columns: HALF_PAGE_COLUMNS,
+    };
+    draw_cell(
+        canvas,
+        Area::new(
+            first_column,
+            HALF_PAGE_COLUMNS,
+            PARTY_HEADING_STEP,
+            ROW_STEPS,
+        ),
+        CellKind::Label,
+    );
+    draw_text(
+        canvas,
+        heading,
+        centered,
+        PARTY_HEADING_STEP.saturating_add(BASELINE_OFFSET_STEPS),
+        Weight::Bold,
+    );
+    draw_cell(
+        canvas,
+        Area::new(
+            first_column,
+            HALF_PAGE_COLUMNS,
+            PARTY_BODY_STEP,
+            PARTY_BODY_STEPS,
+        ),
+        CellKind::Frame,
+    );
+    let lines = party.map_or(&[][..], |present| present.lines.as_slice());
+    let mut baseline_step = PARTY_BODY_STEP;
+    for line in lines {
+        baseline_step = baseline_step.saturating_add(PARTY_LINE_STEPS);
+        draw_text(
+            canvas,
+            line.as_str(),
+            centered,
+            baseline_step,
+            Weight::Regular,
+        );
+    }
+}
+
+pub(crate) struct TotalRow<'value> {
+    pub(crate) label: &'static str,
+    pub(crate) value: &'value Figure,
+    pub(crate) emphasised: bool,
+}
+
+pub(crate) fn draw_totals(canvas: &mut Canvas, rows: &[TotalRow<'_>]) {
+    let label_columns = TOTAL_VALUE_FIRST_COLUMN.saturating_sub(TOTAL_LABEL_FIRST_COLUMN);
+    let value_columns = PAGE_COLUMNS.saturating_sub(TOTAL_VALUE_FIRST_COLUMN);
+    let mut row_step = TOTALS_FIRST_STEP;
+    for row in rows {
+        let (label_kind, value_kind, value_weight) = if row.emphasised {
+            (CellKind::Emphasis, CellKind::Emphasis, Weight::Bold)
+        } else {
+            (CellKind::Label, CellKind::Value, Weight::Regular)
+        };
+        let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
+        draw_cell(
+            canvas,
+            Area::new(TOTAL_LABEL_FIRST_COLUMN, label_columns, row_step, ROW_STEPS),
+            label_kind,
+        );
+        draw_cell(
+            canvas,
+            Area::new(TOTAL_VALUE_FIRST_COLUMN, value_columns, row_step, ROW_STEPS),
+            value_kind,
+        );
+        let label_placement = Placement::EndAt {
+            column: TOTAL_VALUE_FIRST_COLUMN.saturating_sub(PADDING_COLUMNS),
+        };
+        let value_placement = Placement::EndAt {
+            column: PAGE_COLUMNS.saturating_sub(PADDING_COLUMNS),
+        };
+        draw_text(
+            canvas,
+            row.label,
+            label_placement,
+            baseline_step,
+            Weight::Bold,
+        );
+        draw_text(
+            canvas,
+            row.value.as_str(),
+            value_placement,
+            baseline_step,
+            value_weight,
+        );
+        row_step = row_step.saturating_add(ROW_STEPS);
+    }
+}
+
+pub(crate) fn draw_comments(canvas: &mut Canvas, comments: &Comments) {
+    draw_cell(canvas, COMMENTS_AREA, CellKind::Frame);
+    let placement = Placement::StartAt {
+        column: COMMENTS_AREA.first_column.saturating_add(PADDING_COLUMNS),
+    };
+    let mut baseline_step = COMMENTS_AREA.first_step.saturating_add(1);
+    for line in comments.lines() {
+        baseline_step = baseline_step.saturating_add(COMMENT_LINE_STEPS);
+        draw_text(canvas, line, placement, baseline_step, Weight::Regular);
+    }
+}
+
+pub(crate) fn draw_page_number(canvas: &mut Canvas, page_number: usize, page_count: usize) {
+    canvas.text(
+        &format!("PAGE {page_number} OF {page_count}"),
+        Placement::CenteredIn {
+            first_column: 0,
+            columns: PAGE_COLUMNS,
+        },
+        PAGE_NUMBER_STEP,
+        MUTED_BODY,
+    );
+}

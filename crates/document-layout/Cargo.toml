@@ -1,0 +1,15 @@
+[package]
+name = "document-layout"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+allsorts.workspace = true
+printpdf.workspace = true
+ttf-parser.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

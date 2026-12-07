@@ -1,0 +1,71 @@
+use document_layout::{Area, Canvas, CellStyle, Placement, Shade, TextStyle, Weight};
+
+pub(crate) const BODY_SIZE_MM: f32 = 3.0;
+pub(crate) const TITLE_SIZE_MM: f32 = 9.0;
+pub(crate) const PADDING_COLUMNS: u16 = 2;
+pub(crate) const ROW_STEPS: u16 = 3;
+pub(crate) const BASELINE_OFFSET_STEPS: u16 = 2;
+pub(crate) const PAGE_COLUMNS: u16 = 100;
+pub(crate) const HALF_PAGE_COLUMNS: u16 = 48;
+pub(crate) const RIGHT_HALF_FIRST_COLUMN: u16 = 52;
+
+const LABEL_FILL: Shade = Shade(240);
+const EMPHASIS_FILL: Shade = Shade(220);
+const BORDER: Shade = Shade(140);
+const MUTED_TEXT: Shade = Shade(128);
+const BORDER_WIDTH_MM: f32 = 0.2;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CellKind {
+    Label,
+    Value,
+    Emphasis,
+    Frame,
+}
+
+pub(crate) fn draw_cell(canvas: &mut Canvas, area: Area, kind: CellKind) {
+    let fill = match kind {
+        CellKind::Label => Some(LABEL_FILL),
+        CellKind::Value => Some(Shade::WHITE),
+        CellKind::Emphasis => Some(EMPHASIS_FILL),
+        CellKind::Frame => None,
+    };
+    canvas.cell(
+        area,
+        CellStyle {
+            fill,
+            border: BORDER,
+            border_width_mm: BORDER_WIDTH_MM,
+        },
+    );
+}
+
+pub(crate) const fn body(weight: Weight) -> TextStyle {
+    TextStyle {
+        weight,
+        size_mm: BODY_SIZE_MM,
+        shade: Shade::BLACK,
+    }
+}
+
+pub(crate) const MUTED_BODY: TextStyle = TextStyle {
+    weight: Weight::Regular,
+    size_mm: BODY_SIZE_MM,
+    shade: MUTED_TEXT,
+};
+
+pub(crate) const TITLE: TextStyle = TextStyle {
+    weight: Weight::Bold,
+    size_mm: TITLE_SIZE_MM,
+    shade: Shade::BLACK,
+};
+
+pub(crate) fn draw_text(
+    canvas: &mut Canvas,
+    text: &str,
+    placement: Placement,
+    baseline_step: u16,
+    weight: Weight,
+) {
+    canvas.text(text, placement, baseline_step, body(weight));
+}
