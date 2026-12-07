@@ -44,7 +44,7 @@ pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
 
 pub(crate) struct DetailRow<'value> {
     pub(crate) label: &'static str,
-    pub(crate) value: Option<&'value DetailValue>,
+    pub(crate) value: Option<&'value str>,
 }
 
 pub(crate) fn draw_details(canvas: &mut Canvas, first_column: u16, rows: &[DetailRow<'_>]) {
@@ -81,7 +81,7 @@ pub(crate) fn draw_details(canvas: &mut Canvas, first_column: u16, rows: &[Detai
             };
             draw_text(
                 canvas,
-                value.as_str(),
+                value,
                 value_placement,
                 baseline_step,
                 Weight::Regular,
@@ -180,7 +180,7 @@ pub(crate) fn draw_party(
 }
 
 pub(crate) struct TotalRow<'value> {
-    pub(crate) label: &'static str,
+    pub(crate) label: &'value str,
     pub(crate) value: &'value Figure,
     pub(crate) emphasised: bool,
 }

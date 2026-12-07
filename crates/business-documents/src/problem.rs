@@ -1,10 +1,12 @@
 use std::fmt;
 
+use crate::currency::CurrencyCodeProblem;
 use document_layout::{LayoutProblem, LineText, TextProblem, WrappedText};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reason {
     Text(TextProblem),
+    Currency(CurrencyCodeProblem),
     TooManyLines { lines: usize, maximum: usize },
     NoLines,
     LogoUnreadable(String),
@@ -31,6 +33,7 @@ impl fmt::Display for DocumentProblem {
         let field = &self.field;
         match &self.reason {
             Reason::Text(problem) => write!(formatter, "{field} {problem}"),
+            Reason::Currency(problem) => write!(formatter, "{field} {problem}"),
             Reason::TooManyLines { lines, maximum } => write!(
                 formatter,
                 "{field} has {lines} lines, more than the {maximum} that fit"

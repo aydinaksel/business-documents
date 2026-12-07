@@ -50,6 +50,7 @@ fn sample_quotation() -> Result<SalesQuotationRecord, Box<dyn Error>> {
         customer_number: "C00123".to_string(),
         quotation_date: NaiveDate::from_ymd_opt(2026, 12, 7).ok_or("invalid date")?,
         valid_until: NaiveDate::from_ymd_opt(2027, 1, 6).ok_or("invalid date")?,
+        currency: "GBP".to_string(),
         buyer: Some("JANE SMITH".to_string()),
         purchase_order_number: Some("PO-55821".to_string()),
         date_requested: NaiveDate::from_ymd_opt(2026, 12, 20),

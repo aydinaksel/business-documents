@@ -1,11 +1,14 @@
 use chrono::NaiveDate;
-use document_layout::{DocumentBuilder, Grid, LayoutProblem};
+use document_layout::{DocumentBuilder, Grid, LayoutProblem, LineText};
 use rust_decimal::Decimal;
 
+use crate::currency::CurrencyCode;
 use crate::formatting::format_date;
 use crate::letterhead::Letterhead;
 use crate::priced_lines::{PricedLine, PricedLineRecord, draw_table, paginate, parse_lines};
-use crate::problem::{DocumentProblem, parse_line, parse_optional_line, parse_optional_paragraph};
+use crate::problem::{
+    DocumentProblem, Reason, parse_line, parse_optional_line, parse_optional_paragraph,
+};
 use crate::sections::{
     Comments, DetailRow, DetailValue, Figure, Party, PartyRecord, TotalRow, draw_comments,
     draw_details, draw_page_number, draw_party, draw_totals, parse_figure,
@@ -20,6 +23,7 @@ pub struct SalesQuotationRecord {
     pub customer_number: String,
     pub quotation_date: NaiveDate,
     pub valid_until: NaiveDate,
+    pub currency: String,
     pub buyer: Option<String>,
     pub purchase_order_number: Option<String>,
     pub date_requested: Option<NaiveDate>,
@@ -42,6 +46,7 @@ pub struct SalesQuotation {
     customer_number: DetailValue,
     quotation_date: DetailValue,
     valid_until: DetailValue,
+    currency: CurrencyCode,
     buyer: Option<DetailValue>,
     purchase_order_number: Option<DetailValue>,
     date_requested: Option<DetailValue>,
@@ -67,6 +72,8 @@ impl TryFrom<SalesQuotationRecord> for SalesQuotation {
             customer_number: parse_line("customer_number", &record.customer_number)?,
             quotation_date: parse_line("quotation_date", &format_date(record.quotation_date))?,
             valid_until: parse_line("valid_until", &format_date(record.valid_until))?,
+            currency: CurrencyCode::try_from(record.currency.as_str())
+                .map_err(|problem| DocumentProblem::new("currency", Reason::Currency(problem)))?,
             buyer: parse_optional_line("buyer", record.buyer.as_deref())?,
             purchase_order_number: parse_optional_line(
                 "purchase_order_number",
@@ -131,44 +138,48 @@ impl SalesQuotation {
         [
             DetailRow {
                 label: "PURCHASE ORDER NO.",
-                value: self.purchase_order_number.as_ref(),
+                value: self.purchase_order_number.as_ref().map(LineText::as_str),
             },
             DetailRow {
                 label: "DATE REQUESTED",
-                value: self.date_requested.as_ref(),
+                value: self.date_requested.as_ref().map(LineText::as_str),
             },
             DetailRow {
                 label: "SALESPERSON",
-                value: self.salesperson.as_ref(),
+                value: self.salesperson.as_ref().map(LineText::as_str),
             },
             DetailRow {
                 label: "PAYMENT TERMS",
-                value: self.payment_terms.as_ref(),
+                value: self.payment_terms.as_ref().map(LineText::as_str),
             },
         ]
     }
 
-    fn quotation_rows(&self) -> [DetailRow<'_>; 5] {
+    fn quotation_rows(&self) -> [DetailRow<'_>; 6] {
         [
             DetailRow {
                 label: "QUOTATION NO.",
-                value: Some(&self.quotation_number),
+                value: Some(self.quotation_number.as_str()),
             },
             DetailRow {
                 label: "CUSTOMER NO.",
-                value: Some(&self.customer_number),
+                value: Some(self.customer_number.as_str()),
             },
             DetailRow {
                 label: "QUOTATION DATE",
-                value: Some(&self.quotation_date),
+                value: Some(self.quotation_date.as_str()),
             },
             DetailRow {
                 label: "VALID UNTIL",
-                value: Some(&self.valid_until),
+                value: Some(self.valid_until.as_str()),
+            },
+            DetailRow {
+                label: "CURRENCY",
+                value: Some(self.currency.as_str()),
             },
             DetailRow {
                 label: "BUYER",
-                value: self.buyer.as_ref(),
+                value: self.buyer.as_ref().map(LineText::as_str),
             },
         ]
     }
@@ -177,6 +188,7 @@ impl SalesQuotation {
         if let Some(comments) = &self.comments {
             draw_comments(canvas, comments);
         }
+        let grand_total_label = format!("TOTAL {}", self.currency);
         draw_totals(
             canvas,
             &[
@@ -201,7 +213,7 @@ impl SalesQuotation {
                     emphasised: false,
                 },
                 TotalRow {
-                    label: "TOTAL",
+                    label: &grand_total_label,
                     value: &self.grand_total,
                     emphasised: true,
                 },
