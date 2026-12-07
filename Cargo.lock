@@ -188,6 +188,7 @@ dependencies = [
  "printpdf",
  "proptest",
  "rust_decimal",
+ "standard-values",
 ]
 
 [[package]]
@@ -1118,6 +1119,11 @@ name = "simdutf8"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
+
+[[package]]
+name = "standard-values"
+version = "0.1.0"
+source = "git+https://github.com/aydinaksel/standard-values?tag=v0.1.2#1f9490e3669d8f397d24dabb861e2db40801c9d3"
 
 [[package]]
 name = "static_assertions"

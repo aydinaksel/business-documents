@@ -8,6 +8,7 @@ chrono.workspace = true
 document-layout.workspace = true
 printpdf.workspace = true
 rust_decimal.workspace = true
+standard-values.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

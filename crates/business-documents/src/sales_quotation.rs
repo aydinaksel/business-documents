@@ -1,8 +1,8 @@
 use chrono::NaiveDate;
 use document_layout::{DocumentBuilder, Grid, LayoutProblem, LineText};
 use rust_decimal::Decimal;
+use standard_values::CurrencyCode;
 
-use crate::currency::CurrencyCode;
 use crate::formatting::format_date;
 use crate::letterhead::Letterhead;
 use crate::priced_lines::{PricedLine, PricedLineRecord, draw_table, paginate, parse_lines};
@@ -72,7 +72,7 @@ impl TryFrom<SalesQuotationRecord> for SalesQuotation {
             customer_number: parse_line("customer_number", &record.customer_number)?,
             quotation_date: parse_line("quotation_date", &format_date(record.quotation_date))?,
             valid_until: parse_line("valid_until", &format_date(record.valid_until))?,
-            currency: CurrencyCode::try_from(record.currency.as_str())
+            currency: CurrencyCode::parse(&record.currency)
                 .map_err(|problem| DocumentProblem::new("currency", Reason::Currency(problem)))?,
             buyer: parse_optional_line("buyer", record.buyer.as_deref())?,
             purchase_order_number: parse_optional_line(
@@ -188,7 +188,7 @@ impl SalesQuotation {
         if let Some(comments) = &self.comments {
             draw_comments(canvas, comments);
         }
-        let grand_total_label = format!("TOTAL {}", self.currency);
+        let grand_total_label = format!("TOTAL {}", self.currency.as_str());
         draw_totals(
             canvas,
             &[

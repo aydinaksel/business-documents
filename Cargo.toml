@@ -12,6 +12,7 @@ printpdf = { version = "0.9.1", default-features = false, features = ["png"] }
 rust_decimal = { version = "1", default-features = false, features = ["std"] }
 document-layout = { path = "crates/document-layout" }
 proptest = "1"
+standard-values = { git = "https://github.com/aydinaksel/standard-values", tag = "v0.1.2" }
 ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
 allsorts = { version = "0.16.1", default-features = false, features = ["flate2_rust"] }
 

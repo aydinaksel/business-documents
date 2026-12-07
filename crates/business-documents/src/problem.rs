@@ -1,7 +1,7 @@
 use std::fmt;
 
-use crate::currency::CurrencyCodeProblem;
 use document_layout::{LayoutProblem, LineText, TextProblem, WrappedText};
+use standard_values::{CurrencyCodeProblem, Problem};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reason {
@@ -33,7 +33,7 @@ impl fmt::Display for DocumentProblem {
         let field = &self.field;
         match &self.reason {
             Reason::Text(problem) => write!(formatter, "{field} {problem}"),
-            Reason::Currency(problem) => write!(formatter, "{field} {problem}"),
+            Reason::Currency(problem) => write!(formatter, "{field}: {}", problem.message()),
             Reason::TooManyLines { lines, maximum } => write!(
                 formatter,
                 "{field} has {lines} lines, more than the {maximum} that fit"
