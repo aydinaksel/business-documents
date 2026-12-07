@@ -7,6 +7,7 @@ use standard_values::{CurrencyCodeProblem, Problem};
 pub enum Reason {
     Text(TextProblem),
     Currency(CurrencyCodeProblem),
+    CurrencyWithoutMinorUnits,
     TooManyLines { lines: usize, maximum: usize },
     NoLines,
     LogoUnreadable(String),
@@ -38,6 +39,9 @@ impl fmt::Display for DocumentProblem {
                 formatter,
                 "{field} has {lines} lines, more than the {maximum} that fit"
             ),
+            Reason::CurrencyWithoutMinorUnits => {
+                write!(formatter, "{field} has no minor unit to price in")
+            }
             Reason::NoLines => write!(formatter, "{field} has no lines"),
             Reason::LogoUnreadable(detail) => {
                 write!(formatter, "{field} is not a readable image: {detail}")

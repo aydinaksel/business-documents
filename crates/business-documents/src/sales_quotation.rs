@@ -67,13 +67,17 @@ impl TryFrom<SalesQuotationRecord> for SalesQuotation {
     type Error = DocumentProblem;
 
     fn try_from(record: SalesQuotationRecord) -> Result<Self, Self::Error> {
+        let currency = CurrencyCode::parse(&record.currency)
+            .map_err(|problem| DocumentProblem::new("currency", Reason::Currency(problem)))?;
+        let money_decimal_places = currency
+            .minor_units()
+            .ok_or_else(|| DocumentProblem::new("currency", Reason::CurrencyWithoutMinorUnits))?;
         Ok(Self {
             quotation_number: parse_line("quotation_number", &record.quotation_number)?,
             customer_number: parse_line("customer_number", &record.customer_number)?,
             quotation_date: parse_line("quotation_date", &format_date(record.quotation_date))?,
             valid_until: parse_line("valid_until", &format_date(record.valid_until))?,
-            currency: CurrencyCode::parse(&record.currency)
-                .map_err(|problem| DocumentProblem::new("currency", Reason::Currency(problem)))?,
+            currency,
             buyer: parse_optional_line("buyer", record.buyer.as_deref())?,
             purchase_order_number: parse_optional_line(
                 "purchase_order_number",
@@ -91,12 +95,20 @@ impl TryFrom<SalesQuotationRecord> for SalesQuotation {
                 .as_ref()
                 .map(|ship_to| Party::parse("ship_to", ship_to))
                 .transpose()?,
-            lines: parse_lines("lines", &record.lines)?,
-            subtotal: parse_figure("subtotal", record.subtotal)?,
-            discount_total: parse_figure("discount_total", record.discount_total)?,
-            freight_total: parse_figure("freight_total", record.freight_total)?,
-            tax_total: parse_figure("tax_total", record.tax_total)?,
-            grand_total: parse_figure("grand_total", record.grand_total)?,
+            lines: parse_lines("lines", &record.lines, money_decimal_places)?,
+            subtotal: parse_figure("subtotal", record.subtotal, money_decimal_places)?,
+            discount_total: parse_figure(
+                "discount_total",
+                record.discount_total,
+                money_decimal_places,
+            )?,
+            freight_total: parse_figure(
+                "freight_total",
+                record.freight_total,
+                money_decimal_places,
+            )?,
+            tax_total: parse_figure("tax_total", record.tax_total, money_decimal_places)?,
+            grand_total: parse_figure("grand_total", record.grand_total, money_decimal_places)?,
             comments: parse_optional_paragraph("comments", record.comments.as_deref())?,
         })
     }

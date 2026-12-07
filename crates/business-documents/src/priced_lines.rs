@@ -1,6 +1,7 @@
 use document_layout::{Area, Canvas, LineText, Placement, Weight, WrappedText};
 use rust_decimal::Decimal;
 
+use crate::formatting::QUANTITY_DECIMAL_PLACES;
 use crate::problem::{DocumentProblem, Reason, parse_line, parse_optional_line};
 use crate::sections::{FIGURE_CHARACTERS, Figure, parse_figure};
 use crate::style::{
@@ -125,7 +126,11 @@ pub(crate) struct PricedLine {
 }
 
 impl PricedLine {
-    pub(crate) fn parse(field: &str, record: &PricedLineRecord) -> Result<Self, DocumentProblem> {
+    pub(crate) fn parse(
+        field: &str,
+        record: &PricedLineRecord,
+        money_decimal_places: u8,
+    ) -> Result<Self, DocumentProblem> {
         let description =
             WrappedText::try_from(record.description.as_str()).map_err(|problem| {
                 DocumentProblem::new(format!("{field}.description"), Reason::Text(problem))
@@ -133,7 +138,11 @@ impl PricedLine {
         Ok(Self {
             item_code: parse_line(format!("{field}.item_code"), &record.item_code)?,
             description,
-            quantity: parse_figure(format!("{field}.quantity"), record.quantity)?,
+            quantity: parse_figure(
+                format!("{field}.quantity"),
+                record.quantity,
+                QUANTITY_DECIMAL_PLACES,
+            )?,
             unit_of_measure: parse_optional_line(
                 format!("{field}.unit_of_measure"),
                 record.unit_of_measure.as_deref(),
@@ -141,10 +150,12 @@ impl PricedLine {
             unit_price: parse_figure::<FIGURE_CHARACTERS>(
                 format!("{field}.unit_price"),
                 record.unit_price,
+                money_decimal_places,
             )?,
             line_total: parse_figure::<FIGURE_CHARACTERS>(
                 format!("{field}.line_total"),
                 record.line_total,
+                money_decimal_places,
             )?,
         })
     }
@@ -200,6 +211,7 @@ impl PricedLine {
 pub(crate) fn parse_lines(
     field: &str,
     records: &[PricedLineRecord],
+    money_decimal_places: u8,
 ) -> Result<Vec<PricedLine>, DocumentProblem> {
     if records.is_empty() {
         return Err(DocumentProblem::new(field, Reason::NoLines));
@@ -207,7 +219,9 @@ pub(crate) fn parse_lines(
     records
         .iter()
         .enumerate()
-        .map(|(index, record)| PricedLine::parse(&format!("{field}[{index}]"), record))
+        .map(|(index, record)| {
+            PricedLine::parse(&format!("{field}[{index}]"), record, money_decimal_places)
+        })
         .collect()
 }
 

@@ -38,8 +38,9 @@ pub(crate) type Comments = WrappedText<COMMENT_LINE_CHARACTERS, MAXIMUM_COMMENT_
 pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
     field: impl Into<String>,
     value: Decimal,
+    decimal_places: u8,
 ) -> Result<LineText<MAXIMUM_CHARACTERS>, DocumentProblem> {
-    parse_line(field, &format_figure(value))
+    parse_line(field, &format_figure(value, decimal_places))
 }
 
 pub(crate) struct DetailRow<'value> {
