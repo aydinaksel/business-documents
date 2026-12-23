@@ -3,6 +3,7 @@ use document_layout::{Area, Canvas, Image, LineText, Placement, RawImage, Weight
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{PAGE_COLUMNS, TITLE, draw_text};
 
+pub(crate) const LETTERHEAD_STEPS: u16 = 12;
 const LOGO_AREA: Area = Area::new(0, 12, 0, 10);
 const COMPANY_COLUMN: u16 = 14;
 const COMPANY_NAME_BASELINE_STEP: u16 = 2;
@@ -93,5 +94,27 @@ impl Letterhead {
             TITLE_BASELINE_STEP,
             TITLE,
         );
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::{Letterhead, LetterheadRecord};
+
+    const ONE_PIXEL_PNG: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a,
+        0x7e, 0x9b, 0x55, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x60,
+        0x00, 0x00, 0x00, 0x02, 0x00, 0x01, 0x48, 0xaf, 0xa4, 0x71, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ];
+
+    pub(crate) fn letterhead() -> Letterhead {
+        Letterhead::try_from(LetterheadRecord {
+            logo_png: ONE_PIXEL_PNG.to_vec(),
+            company_name: "EXAMPLE TRADING LTD".to_string(),
+            contact_lines: Vec::new(),
+        })
+        .unwrap()
     }
 }

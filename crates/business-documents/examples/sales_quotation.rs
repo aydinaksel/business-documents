@@ -56,6 +56,7 @@ fn sample_quotation() -> Result<SalesQuotationRecord, Box<dyn Error>> {
         date_requested: NaiveDate::from_ymd_opt(2026, 12, 20),
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
+        extra_details: Vec::new(),
         bill_to: PartyRecord {
             name: "01-METAIRIE -SCP DIST".to_string(),
             address_lines: vec![

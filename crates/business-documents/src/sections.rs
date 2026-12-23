@@ -8,29 +8,30 @@ use crate::style::{
     ROW_STEPS, draw_cell, draw_text,
 };
 
-const DETAILS_FIRST_STEP: u16 = 14;
 const DETAIL_LABEL_COLUMNS: u16 = 24;
+const DETAIL_LABEL_CHARACTERS: usize = 20;
 pub(crate) const DETAIL_VALUE_CHARACTERS: usize = 20;
+pub(crate) const MAXIMUM_DETAIL_ROWS: u16 = 10;
 
-const PARTY_HEADING_STEP: u16 = 33;
-const PARTY_BODY_STEP: u16 = 36;
 const PARTY_BODY_STEPS: u16 = 7;
+pub(crate) const PARTY_BAND_STEPS: u16 = ROW_STEPS.saturating_add(PARTY_BODY_STEPS);
 const PARTY_LINE_STEPS: u16 = 2;
 const PARTY_LINE_CHARACTERS: usize = 44;
 const MAXIMUM_PARTY_LINES: usize = 3;
 
-pub(crate) const TOTALS_FIRST_STEP: u16 = 104;
 const TOTAL_LABEL_FIRST_COLUMN: u16 = 74;
 const TOTAL_VALUE_FIRST_COLUMN: u16 = 86;
 pub(crate) const FIGURE_CHARACTERS: usize = 12;
 
-const COMMENTS_AREA: Area = Area::new(0, 70, TOTALS_FIRST_STEP, 15);
+const COMMENTS_COLUMNS: u16 = 70;
+pub(crate) const COMMENTS_STEPS: u16 = 15;
 const COMMENT_LINE_STEPS: u16 = 2;
 pub(crate) const COMMENT_LINE_CHARACTERS: usize = 66;
 pub(crate) const MAXIMUM_COMMENT_LINES: usize = 6;
 
 const PAGE_NUMBER_STEP: u16 = 122;
 
+type DetailLabel = LineText<DETAIL_LABEL_CHARACTERS>;
 pub(crate) type DetailValue = LineText<DETAIL_VALUE_CHARACTERS>;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
 pub(crate) type Comments = WrappedText<COMMENT_LINE_CHARACTERS, MAXIMUM_COMMENT_LINES>;
@@ -43,15 +44,70 @@ pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
     parse_line(field, &format_figure(value, decimal_places))
 }
 
+pub(crate) fn rows_steps(rows: usize) -> u16 {
+    u16::try_from(rows).map_or(u16::MAX, |rows| rows.saturating_mul(ROW_STEPS))
+}
+
+#[derive(Clone, Debug)]
+pub struct DetailFieldRecord {
+    pub label: String,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct DetailField {
+    label: DetailLabel,
+    value: DetailValue,
+}
+
+impl DetailField {
+    pub(crate) fn row(&self) -> DetailRow<'_> {
+        DetailRow {
+            label: self.label.as_str(),
+            value: Some(self.value.as_str()),
+        }
+    }
+}
+
+pub(crate) fn parse_extra_details(
+    field: &str,
+    records: &[DetailFieldRecord],
+    fixed_rows: usize,
+) -> Result<Vec<DetailField>, DocumentProblem> {
+    let rows = fixed_rows.saturating_add(records.len());
+    let maximum = usize::from(MAXIMUM_DETAIL_ROWS);
+    if rows > maximum {
+        return Err(DocumentProblem::new(
+            field,
+            Reason::TooManyRows { rows, maximum },
+        ));
+    }
+    records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| {
+            Ok(DetailField {
+                label: parse_line(format!("{field}[{index}].label"), &record.label)?,
+                value: parse_line(format!("{field}[{index}].value"), &record.value)?,
+            })
+        })
+        .collect()
+}
+
 pub(crate) struct DetailRow<'value> {
-    pub(crate) label: &'static str,
+    pub(crate) label: &'value str,
     pub(crate) value: Option<&'value str>,
 }
 
-pub(crate) fn draw_details(canvas: &mut Canvas, first_column: u16, rows: &[DetailRow<'_>]) {
+pub(crate) fn draw_details(
+    canvas: &mut Canvas,
+    first_column: u16,
+    first_step: u16,
+    rows: &[DetailRow<'_>],
+) {
     let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
     let value_columns = HALF_PAGE_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
-    let mut row_step = DETAILS_FIRST_STEP;
+    let mut row_step = first_step;
     for row in rows {
         let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
         draw_cell(
@@ -132,42 +188,34 @@ impl Party {
 pub(crate) fn draw_party(
     canvas: &mut Canvas,
     first_column: u16,
+    first_step: u16,
     heading: &str,
     party: Option<&Party>,
 ) {
+    let body_step = first_step.saturating_add(ROW_STEPS);
     let centered = Placement::CenteredIn {
         first_column,
         columns: HALF_PAGE_COLUMNS,
     };
     draw_cell(
         canvas,
-        Area::new(
-            first_column,
-            HALF_PAGE_COLUMNS,
-            PARTY_HEADING_STEP,
-            ROW_STEPS,
-        ),
+        Area::new(first_column, HALF_PAGE_COLUMNS, first_step, ROW_STEPS),
         CellKind::Label,
     );
     draw_text(
         canvas,
         heading,
         centered,
-        PARTY_HEADING_STEP.saturating_add(BASELINE_OFFSET_STEPS),
+        first_step.saturating_add(BASELINE_OFFSET_STEPS),
         Weight::Bold,
     );
     draw_cell(
         canvas,
-        Area::new(
-            first_column,
-            HALF_PAGE_COLUMNS,
-            PARTY_BODY_STEP,
-            PARTY_BODY_STEPS,
-        ),
+        Area::new(first_column, HALF_PAGE_COLUMNS, body_step, PARTY_BODY_STEPS),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
-    let mut baseline_step = PARTY_BODY_STEP;
+    let mut baseline_step = body_step;
     for line in lines {
         baseline_step = baseline_step.saturating_add(PARTY_LINE_STEPS);
         draw_text(
@@ -186,10 +234,10 @@ pub(crate) struct TotalRow<'value> {
     pub(crate) emphasised: bool,
 }
 
-pub(crate) fn draw_totals(canvas: &mut Canvas, rows: &[TotalRow<'_>]) {
+pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow<'_>]) {
     let label_columns = TOTAL_VALUE_FIRST_COLUMN.saturating_sub(TOTAL_LABEL_FIRST_COLUMN);
     let value_columns = PAGE_COLUMNS.saturating_sub(TOTAL_VALUE_FIRST_COLUMN);
-    let mut row_step = TOTALS_FIRST_STEP;
+    let mut row_step = first_step;
     for row in rows {
         let (label_kind, value_kind, value_weight) = if row.emphasised {
             (CellKind::Emphasis, CellKind::Emphasis, Weight::Bold)
@@ -231,12 +279,13 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, rows: &[TotalRow<'_>]) {
     }
 }
 
-pub(crate) fn draw_comments(canvas: &mut Canvas, comments: &Comments) {
-    draw_cell(canvas, COMMENTS_AREA, CellKind::Frame);
+pub(crate) fn draw_comments(canvas: &mut Canvas, first_step: u16, comments: &Comments) {
+    let area = Area::new(0, COMMENTS_COLUMNS, first_step, COMMENTS_STEPS);
+    draw_cell(canvas, area, CellKind::Frame);
     let placement = Placement::StartAt {
-        column: COMMENTS_AREA.first_column.saturating_add(PADDING_COLUMNS),
+        column: area.first_column.saturating_add(PADDING_COLUMNS),
     };
-    let mut baseline_step = COMMENTS_AREA.first_step.saturating_add(1);
+    let mut baseline_step = area.first_step.saturating_add(1);
     for line in comments.lines() {
         baseline_step = baseline_step.saturating_add(COMMENT_LINE_STEPS);
         draw_text(canvas, line, placement, baseline_step, Weight::Regular);

@@ -9,6 +9,7 @@ pub enum Reason {
     Currency(CurrencyCodeProblem),
     CurrencyWithoutMinorUnits,
     TooManyLines { lines: usize, maximum: usize },
+    TooManyRows { rows: usize, maximum: usize },
     NoLines,
     LogoUnreadable(String),
     Layout(LayoutProblem),
@@ -38,6 +39,10 @@ impl fmt::Display for DocumentProblem {
             Reason::TooManyLines { lines, maximum } => write!(
                 formatter,
                 "{field} has {lines} lines, more than the {maximum} that fit"
+            ),
+            Reason::TooManyRows { rows, maximum } => write!(
+                formatter,
+                "{field} brings its box to {rows} rows, more than the {maximum} that fit"
             ),
             Reason::CurrencyWithoutMinorUnits => {
                 write!(formatter, "{field} has no minor unit to price in")
