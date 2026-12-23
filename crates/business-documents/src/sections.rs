@@ -61,7 +61,7 @@ pub(crate) struct DetailField {
 }
 
 impl DetailField {
-    pub(crate) fn row(&self) -> DetailRow<'_> {
+    fn row(&self) -> DetailRow<'_> {
         DetailRow {
             label: self.label.as_str(),
             value: Some(self.value.as_str()),
@@ -94,9 +94,35 @@ pub(crate) fn parse_extra_details(
         .collect()
 }
 
+pub(crate) fn rows_with_extras<'value, const FIXED_ROWS: usize>(
+    fixed: [DetailRow<'value>; FIXED_ROWS],
+    extras: &'value [DetailField],
+) -> Vec<DetailRow<'value>> {
+    fixed
+        .into_iter()
+        .chain(extras.iter().map(DetailField::row))
+        .collect()
+}
+
 pub(crate) struct DetailRow<'value> {
     pub(crate) label: &'value str,
     pub(crate) value: Option<&'value str>,
+}
+
+impl<'value> DetailRow<'value> {
+    pub(crate) fn given(label: &'value str, value: &'value DetailValue) -> Self {
+        Self {
+            label,
+            value: Some(value.as_str()),
+        }
+    }
+
+    pub(crate) fn optional(label: &'value str, value: Option<&'value DetailValue>) -> Self {
+        Self {
+            label,
+            value: value.map(LineText::as_str),
+        }
+    }
 }
 
 pub(crate) fn draw_details(

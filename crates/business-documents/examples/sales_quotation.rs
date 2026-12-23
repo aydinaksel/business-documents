@@ -1,7 +1,7 @@
 use std::error::Error;
 
 use business_documents::{
-    Letterhead, LetterheadRecord, PartyRecord, PricedLineRecord, SalesQuotation,
+    Letterhead, LetterheadRecord, PartyRecord, PricedItemsRecord, PricedLineRecord, SalesQuotation,
     SalesQuotationRecord,
 };
 use chrono::NaiveDate;
@@ -50,7 +50,6 @@ fn sample_quotation() -> Result<SalesQuotationRecord, Box<dyn Error>> {
         customer_number: "C00123".to_string(),
         quotation_date: NaiveDate::from_ymd_opt(2026, 12, 7).ok_or("invalid date")?,
         valid_until: NaiveDate::from_ymd_opt(2027, 1, 6).ok_or("invalid date")?,
-        currency: "GBP".to_string(),
         buyer: Some("JANE SMITH".to_string()),
         purchase_order_number: Some("PO-55821".to_string()),
         date_requested: NaiveDate::from_ymd_opt(2026, 12, 20),
@@ -71,12 +70,15 @@ fn sample_quotation() -> Result<SalesQuotationRecord, Box<dyn Error>> {
                 "SPRINGFIELD IL 62701".to_string(),
             ],
         }),
-        subtotal,
-        discount_total,
-        freight_total,
-        tax_total,
-        grand_total,
-        lines,
+        items: PricedItemsRecord {
+            currency: "GBP".to_string(),
+            lines,
+            subtotal,
+            discount_total,
+            freight_total,
+            tax_total,
+            grand_total,
+        },
         comments: Some(
             "PRICES VALID FOR 30 DAYS. DELIVERY 2-3 WEEKS FROM ORDER CONFIRMATION.\n\
              MATERIAL IS NATURAL STONE; SHADE AND VEINING VARY BETWEEN LOTS."
