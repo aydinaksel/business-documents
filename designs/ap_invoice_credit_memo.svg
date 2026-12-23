@@ -1,0 +1,2829 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="210mm"
+   height="297mm"
+   viewBox="0 0 210 297"
+   version="1.1"
+   id="svg-sales_quotation"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   sodipodi:docname="ap_invoice.svg"
+   xml:space="preserve"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:grid="https://fbrmarble.com/ns/grid"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"><desc
+   id="layout">{
+  &quot;origin_mm&quot;: [
+    15.0,
+    12.0
+  ],
+  &quot;column_width_mm&quot;: 1.8,
+  &quot;step_height_mm&quot;: 2.25,
+  &quot;column_count&quot;: 100,
+  &quot;step_count&quot;: 120,
+  &quot;text_line_steps&quot;: 2,
+  &quot;table_row_steps&quot;: 3,
+  &quot;baseline_offset_steps&quot;: 2,
+  &quot;padding_columns&quot;: 2,
+  &quot;character_advance_fraction&quot;: 0.6,
+  &quot;font_sizes_mm&quot;: {
+    &quot;body&quot;: 3.0,
+    &quot;grand_total&quot;: 4.5,
+    &quot;title&quot;: 9.0
+  },
+  &quot;bands&quot;: {
+    &quot;letterhead&quot;: {
+      &quot;step&quot;: 0,
+      &quot;height&quot;: 12
+    },
+    &quot;details&quot;: {
+      &quot;step&quot;: 14,
+      &quot;height&quot;: 18
+    },
+    &quot;parties&quot;: {
+      &quot;step&quot;: 36,
+      &quot;height&quot;: 8
+    },
+    &quot;items&quot;: {
+      &quot;step&quot;: 45,
+      &quot;header_height&quot;: 3,
+      &quot;body_step&quot;: 48,
+      &quot;row_capacity&quot;: 17
+    },
+    &quot;totals&quot;: {
+      &quot;step&quot;: 101,
+      &quot;height&quot;: 15
+    },
+    &quot;footer&quot;: {
+      &quot;step&quot;: 118,
+      &quot;height&quot;: 2
+    }
+  }
+}</desc><sodipodi:namedview
+   id="namedview1"
+   pagecolor="#ffffff"
+   bordercolor="#000000"
+   borderopacity="0.25"
+   inkscape:showpageshadow="2"
+   inkscape:pageopacity="0.0"
+   inkscape:pagecheckerboard="0"
+   inkscape:deskcolor="#d1d1d1"
+   inkscape:document-units="mm"
+   showgrid="true"
+   inkscape:zoom="0.96783445"
+   inkscape:current-layer="template"
+   inkscape:cx="711.38199"
+   inkscape:cy="495.95259"
+   inkscape:window-width="1440"
+   inkscape:window-height="891"
+   inkscape:window-x="0"
+   inkscape:window-y="0"
+   inkscape:window-maximized="1"
+   showguides="false"><inkscape:grid
+     id="grid1"
+     units="mm"
+     originx="15"
+     originy="12"
+     spacingx="1.8"
+     spacingy="2.25"
+     empcolor="#0099e5"
+     empopacity="0.30196078"
+     color="#0099e5"
+     opacity="0.14901961"
+     empspacing="2"
+     enabled="true"
+     visible="true" /></sodipodi:namedview><defs
+   id="defs1" />
+<g
+   inkscape:label="reference"
+   inkscape:groupmode="layer"
+   id="reference"
+   style="display:inline"
+   sodipodi:insensitive="true">
+<rect
+   id="guide.content_box"
+   inkscape:label="guide.content_box"
+   x="15"
+   y="12"
+   width="180"
+   height="274.49997"
+   style="fill:none;stroke:#0099e5;stroke-width:0.3" />
+<rect
+   id="guide.items.body_extent"
+   inkscape:label="guide.items.body_extent"
+   x="15"
+   y="117.74999"
+   width="180"
+   height="117"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.band.letterhead"
+   inkscape:label="guide.band.letterhead"
+   d="M 15,39 H 195"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.band.details"
+   inkscape:label="guide.band.details"
+   d="M 15,81.749998 H 195"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.band.parties"
+   inkscape:label="guide.band.parties"
+   d="M 15,113.25 H 195"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.band.totals"
+   inkscape:label="guide.band.totals"
+   d="M 14.999999,241.49999 H 195"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.split.letterhead"
+   inkscape:label="guide.split.letterhead"
+   d="M 105,12 V 38.999999"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<path
+   id="guide.split.parties"
+   inkscape:label="guide.split.parties"
+   d="M 105,81.750002 V 111"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<text
+   id="guide.label.letterhead"
+   inkscape:label="guide.label.letterhead"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="6"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="25.5">LETTERHEAD</text><path
+   id="path1"
+   inkscape:label="guide.split.details"
+   d="M 105,38.999997 V 81.749995"
+   style="display:inline;fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" />
+<text
+   id="guide.label.details"
+   inkscape:label="guide.label.details"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="23"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="63.75">DETAILS</text>
+<text
+   id="guide.label.parties"
+   inkscape:label="guide.label.parties"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="40"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="102">PARTIES</text>
+<text
+   id="guide.label.items"
+   inkscape:label="guide.label.items"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="73"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="176.25">ITEMS</text>
+<text
+   id="guide.label.totals"
+   inkscape:label="guide.label.totals"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="108"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="255">TOTALS</text>
+<text
+   id="guide.label.footer"
+   inkscape:label="guide.label.footer"
+   xml:space="preserve"
+   grid:column="101"
+   grid:step="118"
+   grid:anchor="start"
+   style="font-size:2.25px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#808080"
+   x="196.8"
+   y="286.5">FOOTER</text>
+<path
+   id="path2"
+   inkscape:label="guide.band.footer"
+   d="M 14.999999,284.24999 H 195"
+   style="fill:none;stroke:#0099e5;stroke-width:0.2;stroke-dasharray:1.2, 1.2" /></g>
+<g
+   inkscape:label="template"
+   inkscape:groupmode="layer"
+   id="template"
+   style="display:inline">
+<g
+   id="letterhead"
+   inkscape:label="letterhead"
+   grid:step="0"
+   grid:height="12">
+
+
+<image
+   width="15.517236"
+   height="2.249999"
+   preserveAspectRatio="none"
+   xlink:href="data:image/png;base64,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&#10;7v8AoPFcn3EXFIcAAAAASUVORK5CYII=&#10;"
+   id="image1"
+   x="16.241383"
+   y="32.25"
+   inkscape:label="company.logo.1"
+   style="stroke-width:1.972" /><image
+   width="18.000002"
+   height="17.999998"
+   preserveAspectRatio="none"
+   xlink:href="data:image/png;base64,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&#10;hYKQNXEAAAAASUVORK5CYII=&#10;"
+   id="image1-1"
+   x="15"
+   y="12"
+   inkscape:label="company.logo.0"
+   style="stroke-width:1.5" /><text
+   id="company.name"
+   inkscape:label="company.name"
+   xml:space="preserve"
+   grid:column="12"
+   grid:step="2"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="40.200001"
+   y="16.5">FBR MARBLE, INC.</text>
+<text
+   id="company.address.street"
+   inkscape:label="company.address.street"
+   xml:space="preserve"
+   grid:column="12"
+   grid:step="4"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="40.200001"
+   y="21">6851 NORTH PARAMOUNT BLVD</text>
+<text
+   id="company.address.locality"
+   inkscape:label="company.address.locality"
+   xml:space="preserve"
+   grid:column="12"
+   grid:step="6"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="40.200001"
+   y="25.5">LONG BEACH, CA 90805</text>
+<text
+   id="company.telephone"
+   inkscape:label="company.telephone"
+   xml:space="preserve"
+   grid:column="12"
+   grid:step="8"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="40.200001"
+   y="30">+1 562-602-2300</text>
+<text
+   id="company.email"
+   inkscape:label="company.email"
+   xml:space="preserve"
+   grid:column="12"
+   grid:step="10"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="40.200001"
+   y="34.5">INFO@FBRMARBLE.COM</text>
+<text
+   id="document.title"
+   inkscape:label="document.title"
+   xml:space="preserve"
+   grid:column="100"
+   grid:step="6"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:9px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="195"
+   y="25.5">A/P INVOICE</text>
+</g>
+<g
+   id="details"
+   inkscape:label="details"
+   grid:step="14">
+<g
+   id="details.references"
+   inkscape:label="details.references"
+   grid:column="0"
+   grid:span="48"
+   grid:step="14"
+   transform="translate(3.4513907e-7,-6.7500012)">
+
+<g
+   id="details.references.row.purchase_order_number"
+   inkscape:label="details.references.row.purchase_order_number"
+   grid:step="17"
+   grid:height="3">
+<rect
+   id="details.references.cell.label.purchase_order_number"
+   inkscape:label="details.references.cell.label.purchase_order_number"
+   grid:column="0"
+   grid:span="24"
+   grid:step="17"
+   grid:height="3"
+   x="15"
+   y="50.25"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.references.cell.value.purchase_order_number"
+   inkscape:label="details.references.cell.value.purchase_order_number"
+   grid:column="24"
+   grid:span="24"
+   grid:step="17"
+   grid:height="3"
+   x="58.200001"
+   y="50.25"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.references.label.purchase_order_number"
+   inkscape:label="details.references.label.purchase_order_number"
+   xml:space="preserve"
+   grid:column="22"
+   grid:step="19"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="42"
+   y="54.75">SUPPLIER NAME</text>
+<text
+   id="details.references.value.purchase_order_number"
+   inkscape:label="details.references.value.purchase_order_number"
+   xml:space="preserve"
+   grid:column="46"
+   grid:step="19"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="97.800003"
+   y="54.75">XXXXXXXXXXXXXXXXXX</text>
+</g>
+<g
+   id="details.references.row.date_requested"
+   inkscape:label="details.references.row.date_requested"
+   grid:step="20"
+   grid:height="3">
+<rect
+   id="details.references.cell.label.date_requested"
+   inkscape:label="details.references.cell.label.date_requested"
+   grid:column="0"
+   grid:span="24"
+   grid:step="20"
+   grid:height="3"
+   x="15"
+   y="57"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.references.cell.value.date_requested"
+   inkscape:label="details.references.cell.value.date_requested"
+   grid:column="24"
+   grid:span="24"
+   grid:step="20"
+   grid:height="3"
+   x="58.200001"
+   y="57"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.references.label.date_requested"
+   inkscape:label="details.references.label.date_requested"
+   xml:space="preserve"
+   grid:column="22"
+   grid:step="22"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="42"
+   y="61.5">SUPPLIER CODE</text>
+<text
+   id="details.references.value.date_requested"
+   inkscape:label="details.references.value.date_requested"
+   xml:space="preserve"
+   grid:column="46"
+   grid:step="22"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="97.800003"
+   y="61.5">XXXXXXXXXXXXXXXXXX</text>
+</g>
+<g
+   id="details.references.row.salesperson"
+   inkscape:label="details.references.row.salesperson"
+   grid:step="23"
+   grid:height="3">
+<rect
+   id="details.references.cell.label.salesperson"
+   inkscape:label="details.references.cell.label.salesperson"
+   grid:column="0"
+   grid:span="24"
+   grid:step="23"
+   grid:height="3"
+   x="15"
+   y="63.75"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.references.cell.value.salesperson"
+   inkscape:label="details.references.cell.value.salesperson"
+   grid:column="24"
+   grid:span="24"
+   grid:step="23"
+   grid:height="3"
+   x="58.200001"
+   y="63.75"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.references.label.salesperson"
+   inkscape:label="details.references.label.salesperson"
+   xml:space="preserve"
+   grid:column="22"
+   grid:step="25"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="47.400002"
+   y="68.25">SUPPLIER CONTACT</text>
+<text
+   id="details.references.value.salesperson"
+   inkscape:label="details.references.value.salesperson"
+   xml:space="preserve"
+   grid:column="46"
+   grid:step="25"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="97.800003"
+   y="68.25">XXXXXXXXXXXXXXXXXX</text>
+</g>
+<g
+   id="details.references.row.payment_terms"
+   inkscape:label="details.references.row.payment_terms"
+   grid:step="26"
+   grid:height="3">
+<rect
+   id="details.references.cell.label.payment_terms"
+   inkscape:label="details.references.cell.label.payment_terms"
+   grid:column="0"
+   grid:span="24"
+   grid:step="26"
+   grid:height="3"
+   x="15"
+   y="70.5"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.references.cell.value.payment_terms"
+   inkscape:label="details.references.cell.value.payment_terms"
+   grid:column="24"
+   grid:span="24"
+   grid:step="26"
+   grid:height="3"
+   x="58.200001"
+   y="70.5"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.references.label.payment_terms"
+   inkscape:label="details.references.label.payment_terms"
+   xml:space="preserve"
+   grid:column="22"
+   grid:step="28"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="42"
+   y="75">PAYMENT TERMS</text>
+<text
+   id="details.references.value.payment_terms"
+   inkscape:label="details.references.value.payment_terms"
+   xml:space="preserve"
+   grid:column="46"
+   grid:step="28"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="97.800003"
+   y="75">XXXXXXXXXXXXXXXXXX</text>
+</g>
+</g>
+<g
+   id="details.quotation"
+   inkscape:label="details.quotation"
+   grid:column="52"
+   grid:span="48"
+   grid:step="14"
+   transform="translate(3.4513907e-7,-6.7500012)">
+
+<g
+   id="details.quotation.row.quotation_number"
+   inkscape:label="details.quotation.row.quotation_number"
+   grid:step="17"
+   grid:height="3">
+<rect
+   id="details.quotation.cell.label.quotation_number"
+   inkscape:label="details.quotation.cell.label.quotation_number"
+   grid:column="52"
+   grid:span="24"
+   grid:step="17"
+   grid:height="3"
+   x="108.6"
+   y="50.25"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.quotation.cell.value.quotation_number"
+   inkscape:label="details.quotation.cell.value.quotation_number"
+   grid:column="76"
+   grid:span="24"
+   grid:step="17"
+   grid:height="3"
+   x="151.8"
+   y="50.25"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.label.quotation_number"
+   inkscape:label="details.quotation.label.quotation_number"
+   xml:space="preserve"
+   grid:column="74"
+   grid:step="19"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="132"
+   y="54.75">INVOICE NO.</text>
+<text
+   id="details.quotation.value.quotation_number"
+   inkscape:label="details.quotation.value.quotation_number"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="19"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="54.75">XXXXXXXXX</text>
+</g>
+<g
+   id="details.quotation.row.customer_number"
+   inkscape:label="details.quotation.row.customer_number"
+   grid:step="20"
+   grid:height="3">
+<rect
+   id="details.quotation.cell.label.customer_number"
+   inkscape:label="details.quotation.cell.label.customer_number"
+   grid:column="52"
+   grid:span="24"
+   grid:step="20"
+   grid:height="3"
+   x="108.6"
+   y="57"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.quotation.cell.value.customer_number"
+   inkscape:label="details.quotation.cell.value.customer_number"
+   grid:column="76"
+   grid:span="24"
+   grid:step="20"
+   grid:height="3"
+   x="151.8"
+   y="57"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.label.customer_number"
+   inkscape:label="details.quotation.label.customer_number"
+   xml:space="preserve"
+   grid:column="74"
+   grid:step="22"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="148.2"
+   y="61.5">VENDOR REFERENCE NO.</text>
+<text
+   id="details.quotation.value.customer_number"
+   inkscape:label="details.quotation.value.customer_number"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="22"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="61.5">XXXXXXXXX</text>
+</g>
+<g
+   id="details.quotation.row.quotation_date"
+   inkscape:label="details.quotation.row.quotation_date"
+   grid:step="23"
+   grid:height="3">
+<rect
+   id="details.quotation.cell.label.quotation_date"
+   inkscape:label="details.quotation.cell.label.quotation_date"
+   grid:column="52"
+   grid:span="24"
+   grid:step="23"
+   grid:height="3"
+   x="108.6"
+   y="63.75"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.quotation.cell.value.quotation_date"
+   inkscape:label="details.quotation.cell.value.quotation_date"
+   grid:column="76"
+   grid:span="24"
+   grid:step="23"
+   grid:height="3"
+   x="151.8"
+   y="63.75"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.label.quotation_date"
+   inkscape:label="details.quotation.label.quotation_date"
+   xml:space="preserve"
+   grid:column="74"
+   grid:step="25"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="133.8"
+   y="68.25">INVOICE DATE</text>
+<text
+   id="details.quotation.value.quotation_date"
+   inkscape:label="details.quotation.value.quotation_date"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="25"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="68.25">XX XXX XXXX</text>
+</g>
+<g
+   id="details.quotation.row.valid_until"
+   inkscape:label="details.quotation.row.valid_until"
+   grid:step="26"
+   grid:height="3">
+<rect
+   id="details.quotation.cell.label.valid_until"
+   inkscape:label="details.quotation.cell.label.valid_until"
+   grid:column="52"
+   grid:span="24"
+   grid:step="26"
+   grid:height="3"
+   x="108.6"
+   y="70.5"
+   width="43.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="details.quotation.cell.value.valid_until"
+   inkscape:label="details.quotation.cell.value.valid_until"
+   grid:column="76"
+   grid:span="24"
+   grid:step="26"
+   grid:height="3"
+   x="151.8"
+   y="70.5"
+   width="43.200001"
+   height="6.75"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.label.valid_until"
+   inkscape:label="details.quotation.label.valid_until"
+   xml:space="preserve"
+   grid:column="74"
+   grid:step="28"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="126.6"
+   y="75">DUE DATE</text>
+<text
+   id="details.quotation.value.valid_until"
+   inkscape:label="details.quotation.value.valid_until"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="28"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="75">XX XXX XXXX</text>
+</g>
+
+</g>
+</g>
+<g
+   id="parties"
+   inkscape:label="parties"
+   grid:step="36"
+   transform="translate(4.5134037e-8,-2.2500024)">
+<g
+   id="parties.bill_to"
+   inkscape:label="parties.bill_to"
+   grid:column="0"
+   grid:span="48"
+   grid:step="36"
+   transform="translate(3.6000003)">
+<g
+   id="details.quotation.heading-9"
+   inkscape:label="parties.bill_to.heading"
+   grid:step="14"
+   grid:height="3"
+   style="display:inline"
+   transform="translate(-97.199997,45)">
+<rect
+   id="details.quotation.heading.cell-3"
+   inkscape:label="parties.bill_to.heading.cell"
+   grid:column="52"
+   grid:span="48"
+   grid:step="14"
+   grid:height="3"
+   x="108.6"
+   y="43.5"
+   width="86.400002"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.heading.text-6"
+   inkscape:label="parties.bill_to.heading.text"
+   xml:space="preserve"
+   grid:column="54"
+   grid:step="16"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="145.45137"
+   y="48">PAY TO</text>
+</g>
+<rect
+   id="rect1"
+   inkscape:label="parties.bill_to.cell"
+   grid:column="52"
+   grid:span="48"
+   grid:step="14"
+   grid:height="3"
+   x="11.399998"
+   y="95.250008"
+   width="86.400002"
+   height="15.75"
+   style="display:inline;fill:none;stroke:#8c8c8c;stroke-width:0.2" /><text
+   id="parties.bill_to.name"
+   inkscape:label="parties.bill_to.name"
+   xml:space="preserve"
+   grid:column="0"
+   grid:step="38"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="54.565575"
+   y="99.75">01-METAIRIE -SCP DIST</text>
+<text
+   id="parties.bill_to.address.street"
+   inkscape:label="parties.bill_to.address.street"
+   xml:space="preserve"
+   grid:column="0"
+   grid:step="40"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="54.619778"
+   y="104.25">455 LARKSPUR DR APT 23</text>
+<text
+   id="parties.bill_to.address.locality"
+   inkscape:label="parties.bill_to.address.locality"
+   xml:space="preserve"
+   grid:column="0"
+   grid:step="42"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="54.55386"
+   y="108.75">BAVIERA CA 92908‑4601</text>
+</g>
+<g
+   id="parties.ship_to"
+   inkscape:label="parties.ship_to"
+   grid:column="52"
+   grid:span="48"
+   grid:step="36"
+   transform="translate(3.6000015)">
+<g
+   id="details.quotation.heading-9-9"
+   inkscape:label="parties.ship_to.heading"
+   grid:step="14"
+   grid:height="3"
+   style="display:inline"
+   transform="translate(-3.6,45)">
+<rect
+   id="details.quotation.heading.cell-3-2"
+   inkscape:label="parties.ship_to.heading.cell"
+   grid:column="52"
+   grid:span="48"
+   grid:step="14"
+   grid:height="3"
+   x="108.6"
+   y="43.5"
+   width="86.400002"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="details.quotation.heading.text-6-0"
+   inkscape:label="parties.ship_to.heading.text"
+   xml:space="preserve"
+   grid:column="54"
+   grid:step="16"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="141.89839"
+   y="48">OUR SHIP TO</text>
+</g><rect
+   id="rect1-6"
+   inkscape:label="parties.ship_to.cell"
+   grid:column="52"
+   grid:span="48"
+   grid:step="14"
+   grid:height="3"
+   x="105.00001"
+   y="95.25"
+   width="86.400002"
+   height="15.75"
+   style="display:inline;fill:none;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="parties.ship_to.name"
+   inkscape:label="parties.ship_to.name"
+   xml:space="preserve"
+   grid:column="52"
+   grid:step="38"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="148.09306"
+   y="99.75">01-METAIRIE -SCP DIST</text>
+<text
+   id="parties.ship_to.address.street"
+   inkscape:label="parties.ship_to.address.street"
+   xml:space="preserve"
+   grid:column="52"
+   grid:step="40"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="148.1165"
+   y="104.25">1234 MAIN STREET APT 56</text>
+<text
+   id="parties.ship_to.address.locality"
+   inkscape:label="parties.ship_to.address.locality"
+   xml:space="preserve"
+   grid:column="52"
+   grid:step="42"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="148.14214"
+   y="108.575">SPRINGFIELD IL 62701</text>
+</g>
+</g>
+<g
+   id="items"
+   inkscape:label="items"
+   grid:step="45"
+   transform="translate(-4.4286824e-7,4.4999965)">
+<g
+   id="items.header"
+   inkscape:label="items.header"
+   grid:step="45"
+   grid:height="3">
+<rect
+   id="items.header.cell.item_code"
+   inkscape:label="items.header.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="45"
+   grid:height="3"
+   x="15"
+   y="113.25"
+   width="19.799999"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.header.cell.description"
+   inkscape:label="items.header.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="45"
+   grid:height="3"
+   x="34.800003"
+   y="113.25"
+   width="73.800003"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="items.header.cell.quantity"
+   inkscape:label="items.header.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="45"
+   grid:height="3"
+   x="108.6"
+   y="113.25"
+   width="21.6"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.header.cell.unit_of_measure"
+   inkscape:label="items.header.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="45"
+   grid:height="3"
+   x="130.2"
+   y="113.25"
+   width="14.4"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.header.cell.unit_price"
+   inkscape:label="items.header.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="45"
+   grid:height="3"
+   x="144.60001"
+   y="113.25"
+   width="25.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.header.cell.line_total"
+   inkscape:label="items.header.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="45"
+   grid:height="3"
+   x="169.8"
+   y="113.25"
+   width="25.200001"
+   height="6.75"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="items.header.item_code"
+   inkscape:label="items.header.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="47"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="22.200001"
+   y="117.75">SKU</text>
+<text
+   id="items.header.description"
+   inkscape:label="items.header.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="47"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="38.400002"
+   y="117.75">DESCRIPTION</text>
+<text
+   id="items.header.quantity"
+   inkscape:label="items.header.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="47"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="126.6"
+   y="117.75">QUANTITY</text>
+<text
+   id="items.header.unit_of_measure"
+   inkscape:label="items.header.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="47"
+   grid:anchor="start"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';fill:#000000"
+   x="133.8"
+   y="117.75">UNIT</text>
+<text
+   id="items.header.unit_price"
+   inkscape:label="items.header.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="47"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="117.75">UNIT PRICE</text>
+<text
+   id="items.header.line_total"
+   inkscape:label="items.header.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="47"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="117.75">TOTAL</text>
+</g>
+<g
+   id="items.row_template"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17">
+<rect
+   id="items.row.cell.item_code"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.description"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="items.row.cell.quantity"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.unit_of_measure"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.unit_price"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.line_total"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="items.row.item_code"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="items.row.description"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan1">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan2">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="items.row.quantity"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="items.row.unit_of_measure"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="items.row.unit_price"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="items.row.line_total"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g13"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,11.25)">
+<rect
+   id="rect3"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect4"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect5"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect6"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect7"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect8"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text8"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text9"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan3">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan4">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text10"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text11"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text12"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text13"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g23"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,22.5)">
+<rect
+   id="rect13"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect14"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect15"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect16"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect17"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect18"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text18"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text19"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan5">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan6">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text20"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text21"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text22"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text23"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g33"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,33.75)">
+<rect
+   id="rect23"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect24"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect25"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect26"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect27"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect28"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text28"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text29"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan7">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan8">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text30"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text31"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text32"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text33"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g43"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(-2.7755567e-6,45.000014)">
+<rect
+   id="rect33"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect34"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect35"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect36"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect37"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect38"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text38"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text39"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan9">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan10">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text40"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text41"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text42"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text43"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g53"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,56.249999)">
+<rect
+   id="rect43"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect44"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect45"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect46"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect47"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect48"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text48"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text49"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan11">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan12">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text50"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text51"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text52"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text53"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g63"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,67.499999)">
+<rect
+   id="rect53"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect54"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect55"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect56"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect57"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect58"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text58"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text59"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan13">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan14">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text60"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text61"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text62"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text63"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g73"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,78.749998)">
+<rect
+   id="rect63"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect64"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect65"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect66"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect67"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect68"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text68"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text69"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan15">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan16">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text70"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text71"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text72"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text73"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="g83"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(0,89.999998)">
+<rect
+   id="rect73"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect74"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="rect75"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect76"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect77"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="rect78"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="text78"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="text79"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan17">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan18">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="text80"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="text81"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="text82"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="text83"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g><g
+   id="items.row_template-5"
+   inkscape:label="items.row_template"
+   grid:step="48"
+   grid:height="3"
+   grid:repeat="17"
+   style="display:inline"
+   transform="translate(-3.2455748e-6,101.25)">
+<rect
+   id="items.row.cell.item_code-3"
+   inkscape:label="items.row.cell.item_code"
+   grid:column="0"
+   grid:span="16"
+   grid:step="48"
+   grid:height="3"
+   x="15.000001"
+   y="120"
+   width="19.800001"
+   height="11.24999"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.description-5"
+   inkscape:label="items.row.cell.description"
+   grid:column="16"
+   grid:span="36"
+   grid:step="48"
+   grid:height="3"
+   x="34.799999"
+   y="120"
+   width="73.799995"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.200001" />
+<rect
+   id="items.row.cell.quantity-6"
+   inkscape:label="items.row.cell.quantity"
+   grid:column="52"
+   grid:span="12"
+   grid:step="48"
+   grid:height="3"
+   x="108.6"
+   y="120"
+   width="21.60001"
+   height="11.249992"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.unit_of_measure-2"
+   inkscape:label="items.row.cell.unit_of_measure"
+   grid:column="64"
+   grid:span="8"
+   grid:step="48"
+   grid:height="3"
+   x="130.2"
+   y="120"
+   width="14.400008"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.unit_price-9"
+   inkscape:label="items.row.cell.unit_price"
+   grid:column="72"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="144.60001"
+   y="120"
+   width="25.199997"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="items.row.cell.line_total-1"
+   inkscape:label="items.row.cell.line_total"
+   grid:column="86"
+   grid:span="14"
+   grid:step="48"
+   grid:height="3"
+   x="169.8"
+   y="120"
+   width="25.200001"
+   height="11.249996"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="items.row.item_code-2"
+   inkscape:label="items.row.item_code"
+   xml:space="preserve"
+   grid:column="2"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#000000"
+   x="24.848291"
+   y="126.75">XXX-XXX</text>
+<text
+   id="items.row.description-7"
+   inkscape:label="items.row.description"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;white-space:pre;inline-size:68.4;display:inline;fill:#000000"
+   x="72.600006"
+   y="124.5"
+   transform="translate(-0.89516575)"><tspan
+     x="72.600006"
+     y="124.5"
+     id="tspan19">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="72.600006"
+     y="129"
+     id="tspan20">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text>
+<text
+   id="items.row.quantity-0"
+   inkscape:label="items.row.quantity"
+   xml:space="preserve"
+   grid:column="62"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="126.6"
+   y="126.75">X,XXX.XX</text>
+<text
+   id="items.row.unit_of_measure-9"
+   inkscape:label="items.row.unit_of_measure"
+   xml:space="preserve"
+   grid:column="66"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';fill:#000000"
+   x="133.8"
+   y="126.75">XXXX</text>
+<text
+   id="items.row.unit_price-3"
+   inkscape:label="items.row.unit_price"
+   xml:space="preserve"
+   grid:column="84"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="166.2"
+   y="126.75">XXX.XX</text>
+<text
+   id="items.row.line_total-6"
+   inkscape:label="items.row.line_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="50"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="126.75">XXX,XXX.XX</text>
+</g>
+</g>
+<g
+   id="totals"
+   inkscape:label="totals"
+   grid:step="101"
+   transform="translate(-3.2455748e-6,6.749993)">
+<g
+   id="totals.row.subtotal"
+   inkscape:label="totals.row.subtotal"
+   grid:step="101"
+   grid:height="3">
+<rect
+   id="totals.cell.label.subtotal"
+   inkscape:label="totals.cell.label.subtotal"
+   grid:column="52"
+   grid:span="28"
+   grid:step="101"
+   grid:height="3"
+   x="148.2"
+   y="239.25"
+   width="21.600004"
+   height="6.7499928"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="totals.cell.value.subtotal"
+   inkscape:label="totals.cell.value.subtotal"
+   grid:column="80"
+   grid:span="20"
+   grid:step="101"
+   grid:height="3"
+   x="169.8"
+   y="239.25"
+   width="25.200001"
+   height="6.7499928"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="totals.label.subtotal"
+   inkscape:label="totals.label.subtotal"
+   xml:space="preserve"
+   grid:column="78"
+   grid:step="103"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="243.75">SUBTOTAL</text>
+<text
+   id="totals.value.subtotal"
+   inkscape:label="totals.value.subtotal"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="103"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="243.75">XXX,XXX.XX</text>
+</g>
+<g
+   id="totals.row.discount_total"
+   inkscape:label="totals.row.discount_total"
+   grid:step="104"
+   grid:height="3">
+<rect
+   id="totals.cell.label.discount_total"
+   inkscape:label="totals.cell.label.discount_total"
+   grid:column="52"
+   grid:span="28"
+   grid:step="104"
+   grid:height="3"
+   x="148.2"
+   y="246"
+   width="21.599991"
+   height="6.7499928"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="totals.cell.value.discount_total"
+   inkscape:label="totals.cell.value.discount_total"
+   grid:column="80"
+   grid:span="20"
+   grid:step="104"
+   grid:height="3"
+   x="169.8"
+   y="246"
+   width="25.200005"
+   height="6.7499857"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="totals.label.discount_total"
+   inkscape:label="totals.label.discount_total"
+   xml:space="preserve"
+   grid:column="78"
+   grid:step="106"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="250.5">DISCOUNT</text>
+<text
+   id="totals.value.discount_total"
+   inkscape:label="totals.value.discount_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="106"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="250.5">XXX,XXX.XX</text>
+</g>
+<g
+   id="totals.row.freight_total"
+   inkscape:label="totals.row.freight_total"
+   grid:step="107"
+   grid:height="3">
+<rect
+   id="totals.cell.label.freight_total"
+   inkscape:label="totals.cell.label.freight_total"
+   grid:column="52"
+   grid:span="28"
+   grid:step="107"
+   grid:height="3"
+   x="148.2"
+   y="252.75"
+   width="21.600002"
+   height="6.7499928"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="totals.cell.value.freight_total"
+   inkscape:label="totals.cell.value.freight_total"
+   grid:column="80"
+   grid:span="20"
+   grid:step="107"
+   grid:height="3"
+   x="169.8"
+   y="252.75"
+   width="25.200001"
+   height="6.7499928"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="totals.label.freight_total"
+   inkscape:label="totals.label.freight_total"
+   xml:space="preserve"
+   grid:column="78"
+   grid:step="109"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="257.25">FREIGHT</text>
+<text
+   id="totals.value.freight_total"
+   inkscape:label="totals.value.freight_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="109"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="257.25">XXX,XXX.XX</text>
+</g>
+<g
+   id="totals.row.tax_total"
+   inkscape:label="totals.row.tax_total"
+   grid:step="110"
+   grid:height="3">
+<rect
+   id="totals.cell.label.tax_total"
+   inkscape:label="totals.cell.label.tax_total"
+   grid:column="52"
+   grid:span="28"
+   grid:step="110"
+   grid:height="3"
+   x="148.2"
+   y="259.5"
+   width="21.60001"
+   height="6.7499771"
+   style="fill:#f0f0f0;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="totals.cell.value.tax_total"
+   inkscape:label="totals.cell.value.tax_total"
+   grid:column="80"
+   grid:span="20"
+   grid:step="110"
+   grid:height="3"
+   x="169.8"
+   y="259.5"
+   width="25.200001"
+   height="6.7499924"
+   style="fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="totals.label.tax_total"
+   inkscape:label="totals.label.tax_total"
+   xml:space="preserve"
+   grid:column="78"
+   grid:step="112"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="264">TAX</text>
+<text
+   id="totals.value.tax_total"
+   inkscape:label="totals.value.tax_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="112"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="264">XXX,XXX.XX</text>
+</g>
+<g
+   id="totals.row.grand_total"
+   inkscape:label="totals.row.grand_total"
+   grid:step="113"
+   grid:height="3">
+<rect
+   id="totals.cell.label.grand_total"
+   inkscape:label="totals.cell.label.grand_total"
+   grid:column="52"
+   grid:span="28"
+   grid:step="113"
+   grid:height="3"
+   x="148.2"
+   y="266.25"
+   width="21.600004"
+   height="6.7499924"
+   style="fill:#dcdcdc;stroke:#8c8c8c;stroke-width:0.2" />
+<rect
+   id="totals.cell.value.grand_total"
+   inkscape:label="totals.cell.value.grand_total"
+   grid:column="80"
+   grid:span="20"
+   grid:step="113"
+   grid:height="3"
+   x="169.8"
+   y="266.25"
+   width="25.200005"
+   height="6.7499847"
+   style="fill:#dcdcdc;stroke:#8c8c8c;stroke-width:0.2" />
+<text
+   id="totals.label.grand_total"
+   inkscape:label="totals.label.grand_total"
+   xml:space="preserve"
+   grid:column="78"
+   grid:step="115"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-anchor:end;fill:#000000"
+   x="166.2"
+   y="270.75">TOTAL</text>
+<text
+   id="totals.value.grand_total"
+   inkscape:label="totals.value.grand_total"
+   xml:space="preserve"
+   grid:column="98"
+   grid:step="115"
+   grid:anchor="end"
+   style="font-weight:bold;font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono Bold';text-align:end;text-anchor:end;fill:#000000"
+   x="191.39999"
+   y="270.75">XXX,XXX.XX</text>
+</g>
+</g><g
+   id="totals-5"
+   inkscape:label="comments"
+   grid:step="101"
+   transform="translate(-133.2,6.7499929)"
+   style="display:inline">
+
+
+
+
+
+<rect
+   id="totals.cell.value.subtotal-6"
+   inkscape:label="comments.body.container"
+   grid:column="80"
+   grid:span="20"
+   grid:step="101"
+   grid:height="3"
+   x="148.2"
+   y="239.25"
+   width="126.00002"
+   height="33.749962"
+   style="display:inline;fill:#ffffff;stroke:#8c8c8c;stroke-width:0.2" /><text
+   id="items.row.description-7-2"
+   inkscape:label="comments.body.text"
+   xml:space="preserve"
+   grid:column="18"
+   grid:step="50"
+   grid:anchor="start"
+   style="font-size:3px;line-height:1.5;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:start;text-anchor:start;white-space:pre;inline-size:120.601;display:inline;fill:#000000"
+   x="-16.494995"
+   y="124.5"
+   transform="translate(168.29414,121.5)"><tspan
+     x="-16.494995"
+     y="124.5"
+     id="tspan21">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="-16.494995"
+     y="129"
+     id="tspan22">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="-16.494995"
+     y="133.49999"
+     id="tspan29">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="-16.494995"
+     y="137.99999"
+     id="tspan30">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="-16.494995"
+     y="142.49999"
+     id="tspan31">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan><tspan
+     x="-16.494995"
+     y="146.99999"
+     id="tspan32">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</tspan></text></g>
+<text
+   id="footer.pagination"
+   inkscape:label="footer.pagination"
+   xml:space="preserve"
+   grid:column="100"
+   grid:step="118"
+   grid:anchor="end"
+   style="font-size:3px;font-family:'Liberation Mono';-inkscape-font-specification:'Liberation Mono';text-align:center;text-anchor:middle;fill:#808080"
+   x="105"
+   y="286.5">PAGE X OF X</text>
+</g>
+</svg>
