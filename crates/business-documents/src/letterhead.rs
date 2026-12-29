@@ -2,14 +2,15 @@ use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawIm
 
 use crate::page::{Page, Paper};
 use crate::problem::{DocumentProblem, Reason, parse_line};
-use crate::style::{TITLE, draw_text};
+use crate::style::{GAP_COLUMNS, TITLE, draw_text, uppercase};
 
 pub(crate) const LETTERHEAD_STEPS: u16 = 12;
-const LOGO_AREA: Area = Area::new(0, 12, 0, 10);
-const COMPANY_COLUMN: u16 = 14;
+const LOGO_COLUMNS: u16 = 12;
+const LOGO_AREA: Area = Area::new(0, LOGO_COLUMNS, 0, 10);
+const COMPANY_COLUMN: u16 = LOGO_COLUMNS.saturating_add(GAP_COLUMNS);
 const COMPANY_NAME_BASELINE_STEP: u16 = 2;
 const CONTACT_LINE_STEPS: u16 = 2;
-const TITLE_BASELINE_STEP: u16 = 6;
+const TITLE_BASELINE_STEP: u16 = 3;
 const COMPANY_LINE_CHARACTERS: usize = 36;
 const MAXIMUM_CONTACT_LINES: usize = 4;
 
@@ -37,7 +38,7 @@ impl TryFrom<LetterheadRecord> for Letterhead {
             RawImage::decode_from_bytes(&record.logo_png, &mut Vec::new()).map_err(|detail| {
                 DocumentProblem::new("letterhead.logo", Reason::LogoUnreadable(detail))
             })?;
-        let company_name = parse_line("letterhead.company_name", &record.company_name)?;
+        let company_name = parse_line("letterhead.company_name", &uppercase(&record.company_name))?;
         if record.contact_lines.len() > MAXIMUM_CONTACT_LINES {
             return Err(DocumentProblem::new(
                 "letterhead.contact_lines",
@@ -51,7 +52,12 @@ impl TryFrom<LetterheadRecord> for Letterhead {
             .contact_lines
             .iter()
             .enumerate()
-            .map(|(index, line)| parse_line(format!("letterhead.contact_lines[{index}]"), line))
+            .map(|(index, line)| {
+                parse_line(
+                    format!("letterhead.contact_lines[{index}]"),
+                    &uppercase(line),
+                )
+            })
             .collect::<Result<_, _>>()?;
         Ok(Self {
             paper: record.paper,

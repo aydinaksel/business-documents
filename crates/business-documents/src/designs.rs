@@ -12,13 +12,13 @@ use crate::sales_order::{SalesOrder, SalesOrderRecord};
 use crate::sales_quotation::tests::{EVERY_ORIENTATION, EVERY_PAPER};
 use crate::sales_quotation::{SalesQuotation, SalesQuotationRecord};
 use crate::sections::{DetailFieldRecord, PartyRecord};
-use crate::style::PADDING_COLUMNS;
+use crate::style::{GAP_STEPS, PADDING_COLUMNS};
 use crate::table::TableLine;
 
 const UPDATE_VARIABLE: &str = "UPDATE_DESIGNS";
 const SAMPLE_DIRECTORY_VARIABLE: &str = "SAMPLE_DIRECTORY";
 const DESIGN_PAPER: Paper = Paper::UsLetter;
-const DESIGN_LINE_COUNT: usize = 4;
+const DESIGN_LINE_COUNT: usize = 3;
 const MANY_LINES: usize = 40;
 const COMPARISON_LINE_COUNT: usize = 8;
 const CHARACTER_WIDTH_MM: f64 = 1.8;
@@ -58,10 +58,10 @@ fn render_sales_order(paper: Paper, orientation: Orientation, line_count: usize)
 const BUILT_DOCUMENTS: [(&str, Orientation, Render); 2] = [
     (
         "sales_quotation",
-        Orientation::Portrait,
+        Orientation::Landscape,
         render_sales_quotation,
     ),
-    ("sales_order", Orientation::Portrait, render_sales_order),
+    ("sales_order", Orientation::Landscape, render_sales_order),
 ];
 
 fn letterhead(paper: Paper, logo_png: Vec<u8>) -> Letterhead {
@@ -454,29 +454,41 @@ fn x_of(svg: &str, id: &str) -> String {
     attribute(line, "x").unwrap().to_string()
 }
 
+fn y_of(svg: &str, id: &str) -> f64 {
+    let marker = format!(" id=\"{id}\"");
+    let line = svg.lines().find(|line| line.contains(&marker)).unwrap();
+    millimetres(line, "y")
+}
+
 #[test]
-fn an_a4_landscape_header_row_places_its_panels_where_the_packing_list_design_does() {
-    let pages = sample_sales_order(Paper::A4, Orientation::Landscape, 1)
-        .description()
-        .render_svg()
-        .unwrap();
-    let page = &pages[0];
-    let landscape = Page::new(Paper::A4, Orientation::Landscape);
-    assert!(page.contains("width=\"297mm\" height=\"210mm\""));
-    assert_eq!(
-        x_of(page, "details.references.purchase_order_number.label.cell"),
-        "15"
-    );
-    assert_eq!(
-        x_of(page, "details.document.order_number.label.cell"),
-        "105"
-    );
-    assert_eq!(x_of(page, "parties.bill_to.heading.cell"), "195");
-    assert_eq!(x_of(page, "parties.ship_to.heading.cell"), "195");
-    assert_eq!(
-        x_of(page, "document.title"),
-        format!("{}", landscape.grid.x_mm(landscape.columns))
-    );
+fn stacked_parties_and_the_title_follow_the_page() {
+    for paper in EVERY_PAPER {
+        let page = Page::new(paper, Orientation::Landscape);
+        let pages = sample_sales_order(paper, Orientation::Landscape, 1)
+            .description()
+            .render_svg()
+            .unwrap();
+        let svg = &pages[0];
+        let title_x_mm: f64 = x_of(svg, "document.title").parse().unwrap();
+        assert!(
+            (title_x_mm - f64::from(page.grid.x_mm(page.columns))).abs()
+                < MEASUREMENT_TOLERANCE_MM * 10.0
+        );
+        assert_eq!(
+            x_of(svg, "parties.bill_to.heading.cell"),
+            x_of(svg, "parties.ship_to.heading.cell")
+        );
+        let bill_to_bottom_mm = y_of(svg, "parties.bill_to.body.cell")
+            + svg
+                .lines()
+                .find(|line| line.contains(" id=\"parties.bill_to.body.cell\""))
+                .map(|line| millimetres(line, "height"))
+                .unwrap();
+        let gap_mm = f64::from(page.grid.height_mm(GAP_STEPS));
+        assert!(
+            (y_of(svg, "parties.ship_to.heading.cell") - bill_to_bottom_mm - gap_mm).abs() < 0.001
+        );
+    }
 }
 
 #[test]

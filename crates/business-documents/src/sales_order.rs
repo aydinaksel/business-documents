@@ -12,7 +12,7 @@ use crate::sections::{
 };
 
 const TITLE: &str = "SALES ORDER";
-const ORIENTATION: Orientation = Orientation::Portrait;
+const ORIENTATION: Orientation = Orientation::Landscape;
 const REFERENCE_ROWS: usize = 3;
 
 #[derive(Clone, Debug)]

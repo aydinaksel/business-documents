@@ -6,7 +6,7 @@ use crate::formatting::QUANTITY_DECIMAL_PLACES;
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::sections::{FIGURE_CHARACTERS, FIGURE_COLUMNS, Figure, TotalRow, parse_figure};
-use crate::style::{CellKind, cell_characters, draw_cell, draw_text};
+use crate::style::{CellKind, cell_characters, draw_cell, draw_text, uppercase};
 use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
 
 pub(crate) const MINIMUM_ROW_STEPS: u16 = 5;
@@ -40,7 +40,7 @@ const DESCRIPTION: Column = Column {
     key: "description",
     width: Width::Fill,
     heading: "DESCRIPTION",
-    alignment: Alignment::Start,
+    alignment: Alignment::Centered,
 };
 const QUANTITY: Column = Column {
     key: "quantity",
@@ -52,7 +52,7 @@ const UNIT: Column = Column {
     key: "unit_of_measure",
     width: Width::Fixed(UNIT_COLUMNS),
     heading: "UNIT",
-    alignment: Alignment::Start,
+    alignment: Alignment::Centered,
 };
 const UNIT_PRICE: Column = Column {
     key: "unit_price",
@@ -122,7 +122,7 @@ impl PricedLine {
         description_characters: usize,
     ) -> Result<Self, DocumentProblem> {
         let description = FittedParagraph::wrap(
-            &record.description,
+            &uppercase(&record.description),
             description_characters,
             MAXIMUM_DESCRIPTION_LINES,
         )
@@ -130,7 +130,7 @@ impl PricedLine {
             DocumentProblem::new(format!("{field}.description"), Reason::Text(problem))
         })?;
         Ok(Self {
-            item_code: parse_line(format!("{field}.item_code"), &record.item_code)?,
+            item_code: parse_line(format!("{field}.item_code"), &uppercase(&record.item_code))?,
             description,
             quantity: parse_figure(
                 format!("{field}.quantity"),

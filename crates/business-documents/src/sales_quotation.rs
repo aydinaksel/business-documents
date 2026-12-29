@@ -12,7 +12,7 @@ use crate::sections::{
 };
 
 const TITLE: &str = "SALES QUOTATION";
-const ORIENTATION: Orientation = Orientation::Portrait;
+const ORIENTATION: Orientation = Orientation::Landscape;
 const REFERENCE_ROWS: usize = 4;
 
 #[derive(Clone, Debug)]
@@ -187,7 +187,7 @@ pub(crate) mod tests {
     use chrono::NaiveDate;
     use rust_decimal::Decimal;
 
-    use super::{REFERENCE_ROWS, SalesQuotation, SalesQuotationRecord};
+    use super::{ORIENTATION, REFERENCE_ROWS, SalesQuotation, SalesQuotationRecord};
     use crate::letterhead::tests::{letterhead, letterhead_on};
     use crate::page::{Orientation, Page, Paper};
     use crate::priced_items::{PricedItemsRecord, PricedLineRecord, tallest_row_steps};
@@ -279,7 +279,7 @@ pub(crate) mod tests {
 
     #[test]
     fn extra_details_fill_the_reference_box_up_to_its_capacity() {
-        let full = record(extras(capacity(Paper::A4, Orientation::Portrait)));
+        let full = record(extras(capacity(Paper::A4, ORIENTATION)));
         SalesQuotation::parse(&full, letterhead())
             .unwrap()
             .render()
@@ -288,8 +288,8 @@ pub(crate) mod tests {
 
     #[test]
     fn extra_details_beyond_capacity_are_refused() {
-        let maximum = capacity(Paper::A4, Orientation::Portrait) + REFERENCE_ROWS;
-        let crowded = record(extras(capacity(Paper::A4, Orientation::Portrait) + 1));
+        let maximum = capacity(Paper::A4, ORIENTATION) + REFERENCE_ROWS;
+        let crowded = record(extras(capacity(Paper::A4, ORIENTATION) + 1));
         let problem = SalesQuotation::parse(&crowded, letterhead()).unwrap_err();
         assert_eq!(problem.field, "extra_details");
         assert_eq!(

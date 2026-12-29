@@ -8,8 +8,8 @@ use crate::formatting::{format_date, format_figure};
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, cell_characters,
-    draw_cell, draw_text,
+    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS,
+    cell_characters, draw_cell, draw_text, uppercase,
 };
 
 const PARTY_MINIMUM_BODY_ROWS: usize = 3;
@@ -19,7 +19,6 @@ const TOTAL_LABEL_COLUMNS: u16 = 13;
 pub(crate) const FIGURE_COLUMNS: u16 = 16;
 pub(crate) const FIGURE_CHARACTERS: usize = cell_characters(FIGURE_COLUMNS);
 
-const COMMENTS_TOTALS_GAP_COLUMNS: u16 = 4;
 const COMMENT_ROWS: u16 = 5;
 pub(crate) const COMMENTS_STEPS: u16 = ROW_STEPS.saturating_mul(COMMENT_ROWS);
 const MAXIMUM_COMMENT_LINES: usize = 5;
@@ -44,7 +43,7 @@ fn comment_columns(page: Page) -> u16 {
     page.columns
         .saturating_sub(FIGURE_COLUMNS)
         .saturating_sub(TOTAL_LABEL_COLUMNS)
-        .saturating_sub(COMMENTS_TOTALS_GAP_COLUMNS)
+        .saturating_sub(GAP_COLUMNS)
 }
 
 pub(crate) fn rows_steps(rows: usize) -> u16 {
@@ -64,7 +63,7 @@ fn fit(
     text: &str,
     maximum: usize,
 ) -> Result<FittedLine, DocumentProblem> {
-    FittedLine::fit(text, maximum)
+    FittedLine::fit(&uppercase(text), maximum)
         .map_err(|problem| DocumentProblem::new(field, Reason::Text(problem)))
 }
 
@@ -309,8 +308,9 @@ impl Party {
             .map(|(index, line)| (format!("{field}.address_lines[{index}]"), line));
         let mut lines = Vec::new();
         for (line_field, text) in named.chain(addressed) {
-            let wrapped = FittedParagraph::wrap(text, line_characters, MAXIMUM_PARTY_LINES)
-                .map_err(|problem| DocumentProblem::new(line_field, Reason::Text(problem)))?;
+            let wrapped =
+                FittedParagraph::wrap(&uppercase(text), line_characters, MAXIMUM_PARTY_LINES)
+                    .map_err(|problem| DocumentProblem::new(line_field, Reason::Text(problem)))?;
             lines.extend(wrapped.lines().iter().cloned());
         }
         if lines.len() > MAXIMUM_PARTY_LINES {
@@ -465,7 +465,7 @@ pub(crate) fn parse_comments(
     match text.map(str::trim) {
         None | Some("") => Ok(None),
         Some(present) => FittedParagraph::wrap(
-            present,
+            &uppercase(present),
             cell_characters(comment_columns(page)),
             MAXIMUM_COMMENT_LINES,
         )

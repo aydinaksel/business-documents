@@ -80,3 +80,10 @@ pub(crate) fn draw_text(
 ) {
     canvas.text(id, text, placement, baseline_step, body(weight));
 }
+
+pub(crate) const GAP_STEPS: u16 = ROW_STEPS;
+pub(crate) const GAP_COLUMNS: u16 = 4;
+
+pub(crate) fn uppercase(text: &str) -> String {
+    text.to_uppercase()
+}

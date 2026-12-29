@@ -8,6 +8,7 @@ use crate::sections::{
     COMMENTS_STEPS, DetailBox, Party, TotalRow, draw_comments, draw_details, draw_page_number,
     draw_party, draw_totals, party_steps, rows_steps,
 };
+use crate::style::GAP_STEPS;
 use crate::table::{TableLine, draw_table};
 
 pub(crate) struct PartyBox<'content> {
@@ -27,7 +28,13 @@ impl Panel<'_> {
         match self {
             Self::Details(detail_box) => rows_steps(detail_box.rows.len()),
             Self::Party(party_box) => party_steps(party_box.party),
-            Self::Stack(panels) => panels.iter().map(Panel::steps).fold(0, u16::saturating_add),
+            Self::Stack(panels) => {
+                let gaps = u16::try_from(panels.len().saturating_sub(1)).unwrap_or(u16::MAX);
+                panels
+                    .iter()
+                    .map(Panel::steps)
+                    .fold(GAP_STEPS.saturating_mul(gaps), u16::saturating_add)
+            }
         }
     }
 
@@ -49,7 +56,9 @@ impl Panel<'_> {
                 let mut panel_step = first_step;
                 for panel in panels {
                     panel.draw(canvas, page, first_column, panel_step);
-                    panel_step = panel_step.saturating_add(panel.steps());
+                    panel_step = panel_step
+                        .saturating_add(panel.steps())
+                        .saturating_add(GAP_STEPS);
                 }
             }
         }

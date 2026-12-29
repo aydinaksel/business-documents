@@ -8,7 +8,6 @@ use crate::style::{
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Alignment {
-    Start,
     End,
     Centered,
 }
@@ -42,9 +41,6 @@ impl PlacedColumn {
 
     pub(crate) const fn placement(self) -> Placement {
         match self.column.alignment {
-            Alignment::Start => Placement::StartAt {
-                column: self.first_column.saturating_add(PADDING_COLUMNS),
-            },
             Alignment::End => Placement::EndAt {
                 column: self
                     .first_column

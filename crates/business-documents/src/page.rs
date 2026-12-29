@@ -1,11 +1,10 @@
 use document_layout::Grid;
 
-const MARGIN_LEFT_MM: f32 = 15.0;
+use crate::style::{GAP_COLUMNS, GAP_STEPS};
+
 const MARGIN_TOP_MM: f32 = 12.0;
 const COLUMN_WIDTH_MM: f32 = 1.8;
 const STEP_HEIGHT_MM: f32 = 2.25;
-const CONTINUED_PAGE_ROWS_FOOTER_GAP_STEPS: u16 = 2;
-const CLOSING_FOOTER_GAP_STEPS: u16 = 3;
 const PORTRAIT_MAXIMUM_DETAIL_ROWS: u16 = 10;
 const LANDSCAPE_MAXIMUM_DETAIL_ROWS: u16 = 6;
 
@@ -26,14 +25,11 @@ impl Paper {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Orientation {
-    Portrait,
     #[cfg_attr(
         not(test),
-        expect(
-            dead_code,
-            reason = "no document is landscape until the orientation comparison is decided"
-        )
+        expect(dead_code, reason = "every document built so far prints landscape")
     )]
+    Portrait,
     Landscape,
 }
 
@@ -54,17 +50,21 @@ impl Page {
             Orientation::Portrait => (short_side_mm, long_side_mm, PORTRAIT_MAXIMUM_DETAIL_ROWS),
             Orientation::Landscape => (long_side_mm, short_side_mm, LANDSCAPE_MAXIMUM_DETAIL_ROWS),
         };
-        let (columns, footer_step, panel_columns, panels_across) = match (paper, orientation) {
-            (Paper::A4, Orientation::Portrait) => (100, 122, 48, 2),
-            (Paper::A4, Orientation::Landscape) => (148, 82, 48, 3),
-            (Paper::UsLetter, Orientation::Portrait) => (103, 114, 48, 2),
-            (Paper::UsLetter, Orientation::Landscape) => (138, 85, 44, 3),
-        };
+        let (panels_across, panel_columns, footer_step, centring_margin_mm): (u16, u16, u16, f32) =
+            match (paper, orientation) {
+                (Paper::A4, Orientation::Portrait) => (2, 48, 122, 15.0),
+                (Paper::A4, Orientation::Landscape) => (3, 48, 82, 11.7),
+                (Paper::UsLetter, Orientation::Portrait) => (2, 48, 114, 17.95),
+                (Paper::UsLetter, Orientation::Landscape) => (3, 44, 85, 13.7),
+            };
+        let columns = panel_columns
+            .saturating_mul(panels_across)
+            .saturating_add(GAP_COLUMNS.saturating_mul(panels_across.saturating_sub(1)));
         Self {
             grid: Grid {
                 page_width_mm: width_mm,
                 page_height_mm: height_mm,
-                origin_x_mm: MARGIN_LEFT_MM,
+                origin_x_mm: centring_margin_mm,
                 origin_y_mm: MARGIN_TOP_MM,
                 column_width_mm: COLUMN_WIDTH_MM,
                 step_height_mm: STEP_HEIGHT_MM,
@@ -78,12 +78,11 @@ impl Page {
     }
 
     pub(crate) const fn continued_page_rows_end_step(self) -> u16 {
-        self.footer_step
-            .saturating_sub(CONTINUED_PAGE_ROWS_FOOTER_GAP_STEPS)
+        self.footer_step.saturating_sub(GAP_STEPS)
     }
 
     pub(crate) const fn closing_end_step(self) -> u16 {
-        self.footer_step.saturating_sub(CLOSING_FOOTER_GAP_STEPS)
+        self.footer_step.saturating_sub(GAP_STEPS)
     }
 
     pub(crate) fn panel_first_column(self, position: u16, panel_count: u16) -> u16 {
@@ -108,47 +107,51 @@ pub(crate) const EVERY_PAGE: [Page; 4] = [
 #[cfg(test)]
 mod tests {
     use super::{EVERY_PAGE, Orientation, Page, Paper};
+    use crate::style::GAP_COLUMNS;
 
     const MINIMUM_MARGIN_MM: f32 = 10.0;
+    const CENTRING_TOLERANCE_MM: f32 = 0.01;
 
     #[test]
-    fn two_portrait_panels_sit_at_either_edge() {
-        let page = Page::new(Paper::A4, Orientation::Portrait);
-        assert_eq!(page.panel_first_column(0, 2), 0);
-        assert_eq!(page.panel_first_column(1, 2), 52);
-    }
-
-    #[test]
-    fn three_a4_landscape_panels_sit_where_the_packing_list_design_puts_them() {
-        let page = Page::new(Paper::A4, Orientation::Landscape);
-        let first_columns: Vec<u16> = (0..3)
-            .map(|position| page.panel_first_column(position, 3))
-            .collect();
-        assert_eq!(first_columns, vec![0, 50, 100]);
-    }
-
-    #[test]
-    fn every_page_fits_its_panels_side_by_side() {
+    fn panels_sit_one_gap_apart_and_reach_both_edges() {
         for page in EVERY_PAGE {
-            let gaps = page.panels_across - 1;
-            assert!(page.panels_across * page.panel_columns + gaps <= page.columns);
+            let across = page.panels_across;
+            for position in 1..across {
+                let previous_end =
+                    page.panel_first_column(position - 1, across) + page.panel_columns;
+                assert_eq!(
+                    page.panel_first_column(position, across) - previous_end,
+                    GAP_COLUMNS
+                );
+            }
+            assert_eq!(
+                page.panel_first_column(across - 1, across) + page.panel_columns,
+                page.columns
+            );
         }
     }
 
     #[test]
-    fn every_page_keeps_a_margin_on_the_paper() {
+    fn every_page_is_centred_on_its_paper_with_a_margin() {
         for page in EVERY_PAGE {
+            let left_margin_mm = page.grid.origin_x_mm;
             let right_margin_mm = page.grid.page_width_mm - page.grid.x_mm(page.columns);
             let bottom_margin_mm =
                 page.grid.page_height_mm - page.grid.y_from_top_mm(page.footer_step);
             assert!(
-                right_margin_mm >= MINIMUM_MARGIN_MM,
-                "{page:?} right margin {right_margin_mm}"
+                (left_margin_mm - right_margin_mm).abs() < CENTRING_TOLERANCE_MM,
+                "{page:?} is off centre"
             );
+            assert!(left_margin_mm >= MINIMUM_MARGIN_MM, "{page:?} side margin");
             assert!(
                 bottom_margin_mm >= MINIMUM_MARGIN_MM,
-                "{page:?} bottom margin {bottom_margin_mm}"
+                "{page:?} bottom margin"
             );
         }
+    }
+
+    #[test]
+    fn a4_portrait_keeps_its_hundred_columns() {
+        assert_eq!(Page::new(Paper::A4, Orientation::Portrait).columns, 100);
     }
 }
