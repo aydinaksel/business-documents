@@ -1,20 +1,18 @@
 use chrono::NaiveDate;
-use document_layout::LayoutProblem;
+use document_layout::{FittedParagraph, LayoutProblem};
 
 use crate::letterhead::Letterhead;
-use crate::page::Page;
-use crate::priced_items::{PortraitPricedItems, PortraitPricedLine, PricedItemsRecord};
-use crate::problem::{
-    DocumentProblem, parse_date, parse_line, parse_optional_date, parse_optional_line,
-    parse_optional_paragraph,
-};
+use crate::page::{Orientation, Page};
+use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
+use crate::problem::DocumentProblem;
 use crate::renderer::{Closing, Description, Panel, PartyBox};
 use crate::sections::{
-    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party, PartyRecord,
-    PortraitComments, RowKey, parse_extra_details, rows_with_extras,
+    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, Party,
+    PartyRecord, RowKey, parse_comments, parse_extra_details, rows_with_extras,
 };
 
 const TITLE: &str = "SALES QUOTATION";
+const ORIENTATION: Orientation = Orientation::Portrait;
 const REFERENCE_ROWS: usize = 4;
 
 #[derive(Clone, Debug)]
@@ -35,8 +33,11 @@ pub struct SalesQuotationRecord {
     pub comments: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct SalesQuotation {
+    letterhead: Letterhead,
+    orientation: Orientation,
+    page: Page,
     quotation_number: DetailValue,
     customer_number: DetailValue,
     quotation_date: DetailValue,
@@ -49,128 +50,132 @@ pub struct SalesQuotation {
     extra_details: Vec<DetailField>,
     bill_to: Party,
     ship_to: Option<Party>,
-    items: PortraitPricedItems,
-    comments: Option<PortraitComments>,
+    items: PricedItems,
+    comments: Option<FittedParagraph>,
 }
 
-impl TryFrom<SalesQuotationRecord> for SalesQuotation {
-    type Error = DocumentProblem;
+impl SalesQuotation {
+    pub fn parse(
+        record: &SalesQuotationRecord,
+        letterhead: Letterhead,
+    ) -> Result<Self, DocumentProblem> {
+        Self::parse_in(record, letterhead, ORIENTATION)
+    }
 
-    fn try_from(record: SalesQuotationRecord) -> Result<Self, Self::Error> {
+    pub(crate) fn parse_in(
+        record: &SalesQuotationRecord,
+        letterhead: Letterhead,
+        orientation: Orientation,
+    ) -> Result<Self, DocumentProblem> {
+        let page = Page::new(letterhead.paper(), orientation);
+        let values = DetailValues::for_page(page);
         Ok(Self {
-            quotation_number: parse_line("quotation_number", &record.quotation_number)?,
-            customer_number: parse_line("customer_number", &record.customer_number)?,
-            quotation_date: parse_date("quotation_date", record.quotation_date)?,
-            valid_until: parse_date("valid_until", record.valid_until)?,
-            buyer: parse_optional_line("buyer", record.buyer.as_deref())?,
-            purchase_order_number: parse_optional_line(
+            quotation_number: values.text("quotation_number", &record.quotation_number)?,
+            customer_number: values.text("customer_number", &record.customer_number)?,
+            quotation_date: values.date("quotation_date", record.quotation_date)?,
+            valid_until: values.date("valid_until", record.valid_until)?,
+            buyer: values.optional_text("buyer", record.buyer.as_deref())?,
+            purchase_order_number: values.optional_text(
                 "purchase_order_number",
                 record.purchase_order_number.as_deref(),
             )?,
-            date_requested: parse_optional_date("date_requested", record.date_requested)?,
-            salesperson: parse_optional_line("salesperson", record.salesperson.as_deref())?,
-            payment_terms: parse_optional_line("payment_terms", record.payment_terms.as_deref())?,
+            date_requested: values.optional_date("date_requested", record.date_requested)?,
+            salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
+            payment_terms: values
+                .optional_text("payment_terms", record.payment_terms.as_deref())?,
             extra_details: parse_extra_details(
                 "extra_details",
                 &record.extra_details,
                 REFERENCE_ROWS,
+                page,
             )?,
-            bill_to: Party::parse("bill_to", &record.bill_to)?,
+            bill_to: Party::parse("bill_to", &record.bill_to, page)?,
             ship_to: record
                 .ship_to
                 .as_ref()
-                .map(|ship_to| Party::parse("ship_to", ship_to))
+                .map(|ship_to| Party::parse("ship_to", ship_to, page))
                 .transpose()?,
-            items: PortraitPricedItems::parse("items", &record.items)?,
-            comments: parse_optional_paragraph("comments", record.comments.as_deref())?,
+            items: PricedItems::parse("items", &record.items, page)?,
+            comments: parse_comments("comments", record.comments.as_deref(), page)?,
+            letterhead,
+            orientation,
+            page,
         })
     }
-}
 
-impl SalesQuotation {
-    pub fn render(&self, letterhead: &Letterhead) -> Result<Vec<u8>, LayoutProblem> {
-        self.description().render(letterhead)
+    pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
+        self.description().render()
     }
 
-    pub(crate) fn description(&self) -> Description<'_, PortraitPricedLine> {
+    pub(crate) fn description(&self) -> Description<'_, PricedLine> {
+        let references = Panel::Details(DetailBox {
+            key: "references",
+            rows: rows_with_extras::<REFERENCE_ROWS>(
+                [
+                    DetailRow::optional(
+                        "purchase_order_number",
+                        "PURCHASE ORDER NO.",
+                        self.purchase_order_number.as_ref(),
+                    ),
+                    DetailRow::optional(
+                        "date_requested",
+                        "DATE REQUESTED",
+                        self.date_requested.as_ref(),
+                    ),
+                    DetailRow::optional("salesperson", "SALESPERSON", self.salesperson.as_ref()),
+                    DetailRow::optional(
+                        "payment_terms",
+                        "PAYMENT TERMS",
+                        self.payment_terms.as_ref(),
+                    ),
+                ],
+                &self.extra_details,
+            ),
+        });
+        let document = Panel::Details(DetailBox {
+            key: "document",
+            rows: vec![
+                DetailRow::given("quotation_number", "QUOTATION NO.", &self.quotation_number),
+                DetailRow::given("customer_number", "CUSTOMER NO.", &self.customer_number),
+                DetailRow::given("quotation_date", "QUOTATION DATE", &self.quotation_date),
+                DetailRow::given("valid_until", "VALID UNTIL", &self.valid_until),
+                DetailRow {
+                    key: RowKey::Named("currency"),
+                    label: "CURRENCY",
+                    value: Some(self.items.currency()),
+                },
+                DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
+            ],
+        });
+        let bill_to = Panel::Party(PartyBox {
+            key: "bill_to",
+            heading: "BILL TO",
+            party: Some(&self.bill_to),
+        });
+        let ship_to = Panel::Party(PartyBox {
+            key: "ship_to",
+            heading: "SHIP TO",
+            party: self.ship_to.as_ref(),
+        });
+        let header = match self.orientation {
+            Orientation::Portrait => vec![vec![references, document], vec![bill_to, ship_to]],
+            Orientation::Landscape => {
+                vec![vec![
+                    references,
+                    document,
+                    Panel::Stack(vec![bill_to, ship_to]),
+                ]]
+            }
+        };
         Description {
-            page: Page::A4_PORTRAIT,
+            page: self.page,
+            letterhead: &self.letterhead,
             title: TITLE,
             number: self.quotation_number.as_str(),
-            header: vec![
-                vec![
-                    Panel::Details(DetailBox {
-                        key: "references",
-                        rows: rows_with_extras::<REFERENCE_ROWS>(
-                            [
-                                DetailRow::optional(
-                                    "purchase_order_number",
-                                    "PURCHASE ORDER NO.",
-                                    self.purchase_order_number.as_ref(),
-                                ),
-                                DetailRow::optional(
-                                    "date_requested",
-                                    "DATE REQUESTED",
-                                    self.date_requested.as_ref(),
-                                ),
-                                DetailRow::optional(
-                                    "salesperson",
-                                    "SALESPERSON",
-                                    self.salesperson.as_ref(),
-                                ),
-                                DetailRow::optional(
-                                    "payment_terms",
-                                    "PAYMENT TERMS",
-                                    self.payment_terms.as_ref(),
-                                ),
-                            ],
-                            &self.extra_details,
-                        ),
-                    }),
-                    Panel::Details(DetailBox {
-                        key: "document",
-                        rows: vec![
-                            DetailRow::given(
-                                "quotation_number",
-                                "QUOTATION NO.",
-                                &self.quotation_number,
-                            ),
-                            DetailRow::given(
-                                "customer_number",
-                                "CUSTOMER NO.",
-                                &self.customer_number,
-                            ),
-                            DetailRow::given(
-                                "quotation_date",
-                                "QUOTATION DATE",
-                                &self.quotation_date,
-                            ),
-                            DetailRow::given("valid_until", "VALID UNTIL", &self.valid_until),
-                            DetailRow {
-                                key: RowKey::Named("currency"),
-                                label: "CURRENCY",
-                                value: Some(self.items.currency()),
-                            },
-                            DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
-                        ],
-                    }),
-                ],
-                vec![
-                    Panel::Party(PartyBox {
-                        key: "bill_to",
-                        heading: "BILL TO",
-                        party: Some(&self.bill_to),
-                    }),
-                    Panel::Party(PartyBox {
-                        key: "ship_to",
-                        heading: "SHIP TO",
-                        party: self.ship_to.as_ref(),
-                    }),
-                ],
-            ],
+            header,
             lines: self.items.lines(),
             closing: Closing {
-                comments: self.comments.as_ref().map(|comments| comments.lines()),
+                comments: self.comments.as_ref().map(FittedParagraph::lines),
                 totals: self.items.total_rows().into(),
             },
         }
@@ -183,10 +188,15 @@ pub(crate) mod tests {
     use rust_decimal::Decimal;
 
     use super::{REFERENCE_ROWS, SalesQuotation, SalesQuotationRecord};
-    use crate::letterhead::tests::letterhead;
+    use crate::letterhead::tests::{letterhead, letterhead_on};
+    use crate::page::{Orientation, Page, Paper};
     use crate::priced_items::{PricedItemsRecord, PricedLineRecord, tallest_row_steps};
     use crate::problem::Reason;
-    use crate::sections::{DetailFieldRecord, MAXIMUM_DETAIL_ROWS, PartyRecord};
+    use crate::sections::{DetailFieldRecord, PartyRecord};
+
+    pub(crate) const EVERY_PAPER: [Paper; 2] = [Paper::A4, Paper::UsLetter];
+    pub(crate) const EVERY_ORIENTATION: [Orientation; 2] =
+        [Orientation::Portrait, Orientation::Landscape];
 
     pub(crate) fn items() -> PricedItemsRecord {
         PricedItemsRecord {
@@ -243,33 +253,50 @@ pub(crate) mod tests {
         }
     }
 
-    fn capacity() -> usize {
-        usize::from(MAXIMUM_DETAIL_ROWS).saturating_sub(REFERENCE_ROWS)
+    fn capacity(paper: Paper, orientation: Orientation) -> usize {
+        usize::from(Page::new(paper, orientation).maximum_detail_rows)
+            .saturating_sub(REFERENCE_ROWS)
     }
 
     #[test]
-    fn the_tallest_row_fits_the_last_page_of_the_fullest_quotation() {
-        let mut fullest = record(extras(capacity()));
-        fullest.comments = Some("COMMENTS".to_string());
-        let quotation = SalesQuotation::try_from(fullest).unwrap();
-        assert!(quotation.description().plan().last_page_row_steps() >= tallest_row_steps());
+    fn the_tallest_row_fits_the_last_page_of_the_fullest_quotation_on_every_page() {
+        for paper in EVERY_PAPER {
+            for orientation in EVERY_ORIENTATION {
+                let mut fullest = record(extras(capacity(paper, orientation)));
+                fullest.comments = Some("COMMENTS".to_string());
+                fullest.ship_to = Some(party());
+                let quotation =
+                    SalesQuotation::parse_in(&fullest, letterhead_on(paper), orientation).unwrap();
+                let plan = quotation.description().plan();
+                assert!(
+                    plan.last_page_row_steps() >= tallest_row_steps(),
+                    "{orientation:?} on {paper:?} leaves {} steps",
+                    plan.last_page_row_steps()
+                );
+            }
+        }
     }
 
     #[test]
     fn extra_details_fill_the_reference_box_up_to_its_capacity() {
-        let quotation = SalesQuotation::try_from(record(extras(capacity()))).unwrap();
-        quotation.render(&letterhead()).unwrap();
+        let full = record(extras(capacity(Paper::A4, Orientation::Portrait)));
+        SalesQuotation::parse(&full, letterhead())
+            .unwrap()
+            .render()
+            .unwrap();
     }
 
     #[test]
     fn extra_details_beyond_capacity_are_refused() {
-        let problem = SalesQuotation::try_from(record(extras(capacity() + 1))).unwrap_err();
+        let maximum = capacity(Paper::A4, Orientation::Portrait) + REFERENCE_ROWS;
+        let crowded = record(extras(capacity(Paper::A4, Orientation::Portrait) + 1));
+        let problem = SalesQuotation::parse(&crowded, letterhead()).unwrap_err();
         assert_eq!(problem.field, "extra_details");
         assert_eq!(
             problem.reason,
             Reason::TooManyRows {
-                rows: usize::from(MAXIMUM_DETAIL_ROWS) + 1,
-                maximum: usize::from(MAXIMUM_DETAIL_ROWS),
+                rows: maximum + 1,
+                maximum,
             }
         );
     }
@@ -280,7 +307,7 @@ pub(crate) mod tests {
             label: "A LABEL FAR TOO WIDE FOR THE CELL".to_string(),
             value: "VALUE".to_string(),
         }];
-        let problem = SalesQuotation::try_from(record(wide)).unwrap_err();
+        let problem = SalesQuotation::parse(&record(wide), letterhead()).unwrap_err();
         assert_eq!(problem.field, "extra_details[0].label");
     }
 
@@ -288,7 +315,15 @@ pub(crate) mod tests {
     fn a_problem_in_the_items_names_its_full_path() {
         let mut bad = record(Vec::new());
         bad.items.lines[0].item_code = "AN ITEM CODE TOO LONG".to_string();
-        let problem = SalesQuotation::try_from(bad).unwrap_err();
+        let problem = SalesQuotation::parse(&bad, letterhead()).unwrap_err();
         assert_eq!(problem.field, "items.lines[0].item_code");
+    }
+
+    #[test]
+    fn comments_with_more_lines_than_the_box_holds_are_refused() {
+        let mut crowded = record(Vec::new());
+        crowded.comments = Some("ONE\nTWO\nTHREE\nFOUR\nFIVE\nSIX".to_string());
+        let problem = SalesQuotation::parse(&crowded, letterhead()).unwrap_err();
+        assert_eq!(problem.field, "comments");
     }
 }

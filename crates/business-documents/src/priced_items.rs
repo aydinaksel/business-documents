@@ -1,10 +1,10 @@
-use document_layout::{Canvas, ElementId, LineText, Weight, WrappedText};
+use document_layout::{Canvas, ElementId, FittedParagraph, LineText, Weight};
 use rust_decimal::Decimal;
 use standard_values::CurrencyCode;
 
 use crate::formatting::QUANTITY_DECIMAL_PLACES;
 use crate::page::Page;
-use crate::problem::{DocumentProblem, Reason, parse_line, parse_optional_line};
+use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::sections::{FIGURE_CHARACTERS, FIGURE_COLUMNS, Figure, TotalRow, parse_figure};
 use crate::style::{CellKind, cell_characters, draw_cell, draw_text};
 use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
@@ -15,7 +15,7 @@ pub(crate) const TOTAL_ROWS: usize = 5;
 
 const ITEM_CODE_COLUMNS: u16 = 13;
 const QUANTITY_COLUMNS: u16 = 14;
-const UNIT_COLUMNS: u16 = 9;
+const UNIT_COLUMNS: u16 = 8;
 const FIXED_COLUMNS: u16 = ITEM_CODE_COLUMNS
     .saturating_add(QUANTITY_COLUMNS)
     .saturating_add(UNIT_COLUMNS)
@@ -24,17 +24,11 @@ const FIXED_COLUMNS: u16 = ITEM_CODE_COLUMNS
 
 const ITEM_CODE_CHARACTERS: usize = cell_characters(ITEM_CODE_COLUMNS);
 const QUANTITY_CHARACTERS: usize = cell_characters(QUANTITY_COLUMNS);
-const UNIT_CHARACTERS: usize = cell_characters(UNIT_COLUMNS);
-const MAXIMUM_DESCRIPTION_LINES: usize = 8;
+const MAXIMUM_DESCRIPTION_LINES: usize = 5;
 
-pub(crate) const fn description_characters(page_columns: u16) -> usize {
-    cell_characters(page_columns.saturating_sub(FIXED_COLUMNS))
+pub(crate) fn description_characters(page: Page) -> usize {
+    cell_characters(page.columns.saturating_sub(FIXED_COLUMNS))
 }
-
-pub(crate) type PortraitPricedLine =
-    PricedLine<{ description_characters(Page::A4_PORTRAIT.columns) }>;
-pub(crate) type PortraitPricedItems =
-    PricedItems<{ description_characters(Page::A4_PORTRAIT.columns) }>;
 
 const ITEM_CODE: Column = Column {
     key: "item_code",
@@ -73,36 +67,68 @@ const LINE_TOTAL: Column = Column {
     alignment: Alignment::End,
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnitOfMeasure {
+    Each,
+    SquareFeet,
+    SquareMetres,
+    LinearFeet,
+    LinearMetres,
+}
+
+impl UnitOfMeasure {
+    const fn code(self) -> &'static str {
+        match self {
+            Self::Each => "EA",
+            Self::SquareFeet => "SQFT",
+            Self::SquareMetres => "SQM",
+            Self::LinearFeet => "LF",
+            Self::LinearMetres => "LM",
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct PricedLineRecord {
     pub item_code: String,
     pub description: String,
     pub quantity: Decimal,
-    pub unit_of_measure: Option<String>,
+    pub unit_of_measure: Option<UnitOfMeasure>,
     pub unit_price: Decimal,
     pub line_total: Decimal,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PricedLine<const DESCRIPTION_CHARACTERS: usize> {
+pub(crate) struct PricedLine {
     item_code: LineText<ITEM_CODE_CHARACTERS>,
-    description: WrappedText<DESCRIPTION_CHARACTERS, MAXIMUM_DESCRIPTION_LINES>,
+    description: FittedParagraph,
     quantity: LineText<QUANTITY_CHARACTERS>,
-    unit_of_measure: Option<LineText<UNIT_CHARACTERS>>,
+    unit_of_measure: Option<UnitOfMeasure>,
     unit_price: Figure,
     line_total: Figure,
 }
 
-impl<const DESCRIPTION_CHARACTERS: usize> PricedLine<DESCRIPTION_CHARACTERS> {
+fn price_decimal_places(price: Decimal, currency_decimal_places: u8) -> u8 {
+    u8::try_from(price.normalize().scale())
+        .unwrap_or(u8::MAX)
+        .max(currency_decimal_places)
+}
+
+impl PricedLine {
     fn parse(
         field: &str,
         record: &PricedLineRecord,
-        money_decimal_places: u8,
+        currency_decimal_places: u8,
+        description_characters: usize,
     ) -> Result<Self, DocumentProblem> {
-        let description =
-            WrappedText::try_from(record.description.as_str()).map_err(|problem| {
-                DocumentProblem::new(format!("{field}.description"), Reason::Text(problem))
-            })?;
+        let description = FittedParagraph::wrap(
+            &record.description,
+            description_characters,
+            MAXIMUM_DESCRIPTION_LINES,
+        )
+        .map_err(|problem| {
+            DocumentProblem::new(format!("{field}.description"), Reason::Text(problem))
+        })?;
         Ok(Self {
             item_code: parse_line(format!("{field}.item_code"), &record.item_code)?,
             description,
@@ -111,25 +137,22 @@ impl<const DESCRIPTION_CHARACTERS: usize> PricedLine<DESCRIPTION_CHARACTERS> {
                 record.quantity,
                 QUANTITY_DECIMAL_PLACES,
             )?,
-            unit_of_measure: parse_optional_line(
-                format!("{field}.unit_of_measure"),
-                record.unit_of_measure.as_deref(),
-            )?,
+            unit_of_measure: record.unit_of_measure,
             unit_price: parse_figure::<FIGURE_CHARACTERS>(
                 format!("{field}.unit_price"),
                 record.unit_price,
-                money_decimal_places,
+                price_decimal_places(record.unit_price, currency_decimal_places),
             )?,
             line_total: parse_figure::<FIGURE_CHARACTERS>(
                 format!("{field}.line_total"),
                 record.line_total,
-                money_decimal_places,
+                currency_decimal_places,
             )?,
         })
     }
 }
 
-impl<const DESCRIPTION_CHARACTERS: usize> TableLine for PricedLine<DESCRIPTION_CHARACTERS> {
+impl TableLine for PricedLine {
     const COLUMNS: &'static [Column] = &[
         ITEM_CODE,
         DESCRIPTION,
@@ -174,7 +197,7 @@ impl<const DESCRIPTION_CHARACTERS: usize> TableLine for PricedLine<DESCRIPTION_C
         let single_line_cells = [
             (item_code, Some(self.item_code.as_str())),
             (quantity, Some(self.quantity.as_str())),
-            (unit, self.unit_of_measure.as_ref().map(LineText::as_str)),
+            (unit, self.unit_of_measure.map(UnitOfMeasure::code)),
             (unit_price, Some(self.unit_price.as_str())),
             (line_total, Some(self.line_total.as_str())),
         ];
@@ -233,9 +256,9 @@ pub struct PricedItemsRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PricedItems<const DESCRIPTION_CHARACTERS: usize> {
+pub(crate) struct PricedItems {
     currency: CurrencyCode,
-    lines: Vec<PricedLine<DESCRIPTION_CHARACTERS>>,
+    lines: Vec<PricedLine>,
     subtotal: Figure,
     discount_total: Figure,
     freight_total: Figure,
@@ -244,8 +267,12 @@ pub(crate) struct PricedItems<const DESCRIPTION_CHARACTERS: usize> {
     grand_total_label: String,
 }
 
-impl<const DESCRIPTION_CHARACTERS: usize> PricedItems<DESCRIPTION_CHARACTERS> {
-    pub(crate) fn parse(field: &str, record: &PricedItemsRecord) -> Result<Self, DocumentProblem> {
+impl PricedItems {
+    pub(crate) fn parse(
+        field: &str,
+        record: &PricedItemsRecord,
+        page: Page,
+    ) -> Result<Self, DocumentProblem> {
         let currency_field = format!("{field}.currency");
         let currency = CurrencyCode::parse(&record.currency).map_err(|problem| {
             DocumentProblem::new(currency_field.clone(), Reason::Currency(problem))
@@ -257,12 +284,18 @@ impl<const DESCRIPTION_CHARACTERS: usize> PricedItems<DESCRIPTION_CHARACTERS> {
         if record.lines.is_empty() {
             return Err(DocumentProblem::new(lines_field, Reason::NoLines));
         }
+        let wrap_characters = description_characters(page);
         let lines = record
             .lines
             .iter()
             .enumerate()
             .map(|(index, line)| {
-                PricedLine::parse(&format!("{lines_field}[{index}]"), line, decimal_places)
+                PricedLine::parse(
+                    &format!("{lines_field}[{index}]"),
+                    line,
+                    decimal_places,
+                    wrap_characters,
+                )
             })
             .collect::<Result<_, _>>()?;
         let figure = |name: &str, value: Decimal| {
@@ -284,7 +317,7 @@ impl<const DESCRIPTION_CHARACTERS: usize> PricedItems<DESCRIPTION_CHARACTERS> {
         self.currency.as_str()
     }
 
-    pub(crate) fn lines(&self) -> &[PricedLine<DESCRIPTION_CHARACTERS>] {
+    pub(crate) fn lines(&self) -> &[PricedLine] {
         &self.lines
     }
 
@@ -312,15 +345,17 @@ impl<const DESCRIPTION_CHARACTERS: usize> PricedItems<DESCRIPTION_CHARACTERS> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PortraitPricedLine, description_characters};
-    use crate::page::Page;
+    use rust_decimal::Decimal;
+
+    use super::{PricedLine, description_characters, price_decimal_places};
+    use crate::page::EVERY_PAGE;
     use crate::style::cell_characters;
     use crate::table::{TableLine, place_columns};
 
     #[test]
-    fn priced_columns_span_the_page_and_the_description_wraps_at_its_column() {
-        for page in [Page::A4_PORTRAIT, Page::A4_LANDSCAPE] {
-            let columns = place_columns(PortraitPricedLine::COLUMNS, page.columns);
+    fn priced_columns_span_every_page_and_the_description_wraps_at_its_column() {
+        for page in EVERY_PAGE {
+            let columns = place_columns(PricedLine::COLUMNS, page.columns);
             let spanned: u16 = columns.iter().map(|placed| placed.columns()).sum();
             assert_eq!(spanned, page.columns);
             let description = columns
@@ -329,8 +364,16 @@ mod tests {
                 .unwrap();
             assert_eq!(
                 cell_characters(description.columns()),
-                description_characters(page.columns)
+                description_characters(page)
             );
         }
+    }
+
+    #[test]
+    fn unit_prices_keep_their_own_decimals_but_never_fewer_than_the_currency() {
+        assert_eq!(price_decimal_places(Decimal::new(10_685, 3), 2), 3);
+        assert_eq!(price_decimal_places(Decimal::new(105, 1), 2), 2);
+        assert_eq!(price_decimal_places(Decimal::new(106_850, 4), 2), 3);
+        assert_eq!(price_decimal_places(Decimal::new(42, 0), 2), 2);
     }
 }

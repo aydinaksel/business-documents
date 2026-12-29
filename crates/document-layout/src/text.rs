@@ -67,19 +67,62 @@ impl<const MAXIMUM_CHARACTERS: usize> TryFrom<&str> for LineText<MAXIMUM_CHARACT
     type Error = TextProblem;
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
-        let trimmed = text.trim();
-        if trimmed.is_empty() {
-            return Err(TextProblem::Empty);
-        }
-        refuse_undrawable(trimmed)?;
-        let characters = trimmed.chars().count();
-        if characters > MAXIMUM_CHARACTERS {
-            return Err(TextProblem::TooLong {
-                characters,
-                maximum: MAXIMUM_CHARACTERS,
-            });
-        }
-        Ok(Self(trimmed.to_string()))
+        fit_line(text, MAXIMUM_CHARACTERS).map(Self)
+    }
+}
+
+fn fit_line(text: &str, maximum_characters: usize) -> Result<String, TextProblem> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return Err(TextProblem::Empty);
+    }
+    refuse_undrawable(trimmed)?;
+    let characters = trimmed.chars().count();
+    if characters > maximum_characters {
+        return Err(TextProblem::TooLong {
+            characters,
+            maximum: maximum_characters,
+        });
+    }
+    Ok(trimmed.to_string())
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FittedLine(String);
+
+impl FittedLine {
+    pub fn fit(text: &str, maximum_characters: usize) -> Result<Self, TextProblem> {
+        fit_line(text, maximum_characters).map(Self)
+    }
+
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FittedParagraph {
+    lines: Vec<String>,
+}
+
+impl FittedParagraph {
+    pub fn wrap(
+        text: &str,
+        line_characters: usize,
+        maximum_lines: usize,
+    ) -> Result<Self, TextProblem> {
+        wrap_text(text, line_characters, maximum_lines).map(|lines| Self { lines })
+    }
+
+    #[must_use]
+    pub fn lines(&self) -> &[String] {
+        &self.lines
+    }
+
+    #[must_use]
+    pub fn line_count(&self) -> usize {
+        self.lines.len()
     }
 }
 
@@ -116,26 +159,34 @@ impl<const LINE_CHARACTERS: usize, const MAXIMUM_LINES: usize> TryFrom<&str>
     type Error = TextProblem;
 
     fn try_from(text: &str) -> Result<Self, Self::Error> {
-        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
-        let mut lines = Vec::new();
-        for paragraph in normalized.trim().split('\n') {
-            refuse_undrawable(paragraph)?;
-            lines.extend(wrap_paragraph(paragraph, LINE_CHARACTERS));
-        }
-        while lines.last().is_some_and(String::is_empty) {
-            lines.pop();
-        }
-        if lines.is_empty() {
-            return Err(TextProblem::Empty);
-        }
-        if lines.len() > MAXIMUM_LINES {
-            return Err(TextProblem::TooManyLines {
-                lines: lines.len(),
-                maximum: MAXIMUM_LINES,
-            });
-        }
-        Ok(Self { lines })
+        wrap_text(text, LINE_CHARACTERS, MAXIMUM_LINES).map(|lines| Self { lines })
     }
+}
+
+fn wrap_text(
+    text: &str,
+    line_characters: usize,
+    maximum_lines: usize,
+) -> Result<Vec<String>, TextProblem> {
+    let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+    let mut lines = Vec::new();
+    for paragraph in normalized.trim().split('\n') {
+        refuse_undrawable(paragraph)?;
+        lines.extend(wrap_paragraph(paragraph, line_characters));
+    }
+    while lines.last().is_some_and(String::is_empty) {
+        lines.pop();
+    }
+    if lines.is_empty() {
+        return Err(TextProblem::Empty);
+    }
+    if lines.len() > maximum_lines {
+        return Err(TextProblem::TooManyLines {
+            lines: lines.len(),
+            maximum: maximum_lines,
+        });
+    }
+    Ok(lines)
 }
 
 impl<const LINE_CHARACTERS: usize, const MAXIMUM_LINES: usize> TryFrom<String>

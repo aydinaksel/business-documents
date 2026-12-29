@@ -5,16 +5,24 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 
 use crate::letterhead::{Letterhead, LetterheadRecord};
-use crate::page::Page;
-use crate::priced_items::{PricedItemsRecord, PricedLineRecord};
+use crate::page::{Orientation, Page, Paper};
+use crate::priced_items::{PricedItemsRecord, PricedLineRecord, UnitOfMeasure};
 use crate::renderer::Description;
 use crate::sales_order::{SalesOrder, SalesOrderRecord};
+use crate::sales_quotation::tests::{EVERY_ORIENTATION, EVERY_PAPER};
 use crate::sales_quotation::{SalesQuotation, SalesQuotationRecord};
 use crate::sections::{DetailFieldRecord, PartyRecord};
 use crate::style::PADDING_COLUMNS;
 use crate::table::TableLine;
 
 const UPDATE_VARIABLE: &str = "UPDATE_DESIGNS";
+const SAMPLE_DIRECTORY_VARIABLE: &str = "SAMPLE_DIRECTORY";
+const DESIGN_PAPER: Paper = Paper::UsLetter;
+const DESIGN_LINE_COUNT: usize = 4;
+const MANY_LINES: usize = 40;
+const COMPARISON_LINE_COUNT: usize = 8;
+const CHARACTER_WIDTH_MM: f64 = 1.8;
+const MEASUREMENT_TOLERANCE_MM: f64 = 0.001;
 const ONE_PIXEL_PNG: &[u8] = &[
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x3a, 0x7e, 0x9b,
@@ -26,35 +34,45 @@ const ONE_PIXEL_PNG: &[u8] = &[
 struct Rendered {
     pages: Vec<String>,
     widest_header_row: usize,
-    panel_capacity: u16,
+    panels_across: u16,
 }
 
-type Render = fn(&Letterhead, usize) -> Rendered;
-
-fn rendered<Line: TableLine>(
-    description: &Description<'_, Line>,
-    letterhead: &Letterhead,
-) -> Rendered {
+fn rendered<Line: TableLine>(description: &Description<'_, Line>) -> Rendered {
     Rendered {
-        pages: description.render_svg(letterhead).unwrap(),
+        pages: description.render_svg().unwrap(),
         widest_header_row: description.widest_header_row(),
-        panel_capacity: description.page.panel_capacity(),
+        panels_across: description.page.panels_across,
     }
 }
 
-const BUILT_DOCUMENTS: [(&str, Render); 2] = [
-    ("sales_quotation", render_sales_quotation),
-    ("sales_order", render_sales_order),
+type Render = fn(Paper, Orientation, usize) -> Rendered;
+
+fn render_sales_quotation(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(&sample_sales_quotation(paper, orientation, line_count).description())
+}
+
+fn render_sales_order(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(&sample_sales_order(paper, orientation, line_count).description())
+}
+
+const BUILT_DOCUMENTS: [(&str, Orientation, Render); 2] = [
+    (
+        "sales_quotation",
+        Orientation::Portrait,
+        render_sales_quotation,
+    ),
+    ("sales_order", Orientation::Portrait, render_sales_order),
 ];
 
-fn letterhead() -> Letterhead {
+fn letterhead(paper: Paper, logo_png: Vec<u8>) -> Letterhead {
     Letterhead::try_from(LetterheadRecord {
-        logo_png: ONE_PIXEL_PNG.to_vec(),
+        paper,
+        logo_png,
         company_name: "EXAMPLE TRADING LTD".to_string(),
         contact_lines: vec![
             "1 EXAMPLE STREET".to_string(),
-            "LONDON EC1A 1AA".to_string(),
-            "+44 20 7946 0000".to_string(),
+            "LONG BEACH, CA 90805".to_string(),
+            "+1 562-555-0100".to_string(),
             "SALES@EXAMPLE.COM".to_string(),
         ],
     })
@@ -65,21 +83,42 @@ fn date(day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 12, day).unwrap()
 }
 
-fn party(name: &str, street: &str, locality: &str) -> PartyRecord {
+fn party(name: &str, address_lines: &[&str]) -> PartyRecord {
     PartyRecord {
         name: name.to_string(),
-        address_lines: vec![street.to_string(), locality.to_string()],
+        address_lines: address_lines
+            .iter()
+            .map(|line| (*line).to_string())
+            .collect(),
     }
 }
 
-fn line(item_code: &str, description: &str, quantity: i64, unit_price: i64) -> PricedLineRecord {
-    let quantity = Decimal::new(quantity, 2);
-    let unit_price = Decimal::new(unit_price, 2);
+fn bill_to() -> PartyRecord {
+    party(
+        "Pacific Coast Pool & Patio Inc",
+        &["1245 Harbor Blvd", "Costa Mesa, CA 92626"],
+    )
+}
+
+fn ship_to() -> PartyRecord {
+    party(
+        "Riverside Tower Site",
+        &["12 Quayside Road", "Newport Beach, CA 92660"],
+    )
+}
+
+fn line(
+    item_code: &str,
+    description: &str,
+    quantity: Decimal,
+    unit_of_measure: UnitOfMeasure,
+    unit_price: Decimal,
+) -> PricedLineRecord {
     PricedLineRecord {
         item_code: item_code.to_string(),
         description: description.to_string(),
         quantity,
-        unit_of_measure: Some("SQFT".to_string()),
+        unit_of_measure: Some(unit_of_measure),
         unit_price,
         line_total: quantity.checked_mul(unit_price).unwrap().round_dp(2),
     }
@@ -88,22 +127,32 @@ fn line(item_code: &str, description: &str, quantity: i64, unit_price: i64) -> P
 fn items(line_count: usize) -> PricedItemsRecord {
     let samples = [
         line(
-            "CW-0001",
-            "CARRARA WHITE HONED MARBLE TILE 12X24",
-            12_550,
-            936,
+            "FPT1001",
+            "Ankara Rustico Brushed Unfilled Chiseled French Pattern Travertine Tile (1/2)",
+            Decimal::new(264_000, 2),
+            UnitOfMeasure::SquareFeet,
+            Decimal::new(10_685, 3),
         ),
         line(
-            "CG-0002",
-            "CALACATTA GOLD POLISHED MARBLE TILE 24X48 RECTIFIED EDGE, PREMIUM SELECTION WITH MATCHED VEINING",
-            50_200,
-            1_047,
+            "PCS2040",
+            "Silver Travertine Pool Coping 12x24x1-1/4 Bullnose Tumbled Edge",
+            Decimal::new(18_600, 2),
+            UnitOfMeasure::LinearFeet,
+            Decimal::new(1_475, 2),
         ),
         line(
-            "NM-0003",
-            "NERO MARQUINA POLISHED MARBLE MOSAIC 2X2",
-            8_000,
-            2_215,
+            "MCW0312",
+            "Carrara White Honed Marble Tile 12x24",
+            Decimal::new(125_050, 2),
+            UnitOfMeasure::SquareFeet,
+            Decimal::new(936, 2),
+        ),
+        line(
+            "SRV0001",
+            "Delivery Charge",
+            Decimal::ONE,
+            UnitOfMeasure::Each,
+            Decimal::new(18_500, 2),
         ),
     ];
     let lines: Vec<PricedLineRecord> = samples.iter().cycle().take(line_count).cloned().collect();
@@ -112,7 +161,7 @@ fn items(line_count: usize) -> PricedItemsRecord {
     let freight_total = Decimal::new(25_000, 2);
     let tax_total = Decimal::new(43_210, 2);
     PricedItemsRecord {
-        currency: "GBP".to_string(),
+        currency: "USD".to_string(),
         lines,
         subtotal,
         discount_total,
@@ -129,15 +178,31 @@ fn items(line_count: usize) -> PricedItemsRecord {
 fn extra_details() -> Vec<DetailFieldRecord> {
     vec![DetailFieldRecord {
         label: "INCOTERMS".to_string(),
-        value: "FOB SOUTHAMPTON".to_string(),
+        value: "FOB LONG BEACH".to_string(),
     }]
 }
 
-const COMMENTS: &str = "PRICES VALID FOR 30 DAYS. DELIVERY 2-3 WEEKS FROM ORDER CONFIRMATION.\n\
-                        MATERIAL IS NATURAL STONE; SHADE AND VEINING VARY BETWEEN LOTS.";
+const COMMENTS: &str = "Prices valid for 30 days. Delivery 2-3 weeks from order confirmation.\n\
+                        Material is natural stone; shade and veining vary between lots.";
 
-fn render_sales_quotation(letterhead: &Letterhead, line_count: usize) -> Rendered {
-    let quotation = SalesQuotation::try_from(SalesQuotationRecord {
+fn sample_sales_quotation(
+    paper: Paper,
+    orientation: Orientation,
+    line_count: usize,
+) -> SalesQuotation {
+    sales_quotation_on(
+        letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+        orientation,
+        line_count,
+    )
+}
+
+fn sales_quotation_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> SalesQuotation {
+    let record = SalesQuotationRecord {
         quotation_number: "100245".to_string(),
         customer_number: "C00123".to_string(),
         quotation_date: date(7),
@@ -148,29 +213,16 @@ fn render_sales_quotation(letterhead: &Letterhead, line_count: usize) -> Rendere
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
         extra_details: extra_details(),
-        bill_to: party(
-            "RIVERSIDE INTERIORS LTD",
-            "455 LARKSPUR DRIVE",
-            "BRISTOL BS1 4DJ",
-        ),
-        ship_to: Some(party(
-            "RIVERSIDE TOWER SITE",
-            "12 QUAYSIDE ROAD",
-            "BRISTOL BS1 6XY",
-        )),
+        bill_to: bill_to(),
+        ship_to: Some(ship_to()),
         items: items(line_count),
         comments: Some(COMMENTS.to_string()),
-    })
-    .unwrap();
-    rendered(&quotation.description(), letterhead)
+    };
+    SalesQuotation::parse_in(&record, letterhead, orientation).unwrap()
 }
 
-fn render_sales_order(letterhead: &Letterhead, line_count: usize) -> Rendered {
-    rendered(&sample_sales_order(line_count).description(), letterhead)
-}
-
-fn sample_sales_order(line_count: usize) -> SalesOrder {
-    SalesOrder::try_from(SalesOrderRecord {
+fn sample_sales_order(paper: Paper, orientation: Orientation, line_count: usize) -> SalesOrder {
+    let record = SalesOrderRecord {
         order_number: "200318".to_string(),
         customer_number: "C00123".to_string(),
         order_date: date(7),
@@ -180,26 +232,25 @@ fn sample_sales_order(line_count: usize) -> SalesOrder {
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
         extra_details: extra_details(),
-        bill_to: party(
-            "RIVERSIDE INTERIORS LTD",
-            "455 LARKSPUR DRIVE",
-            "BRISTOL BS1 4DJ",
-        ),
-        ship_to: Some(party(
-            "RIVERSIDE TOWER SITE",
-            "12 QUAYSIDE ROAD",
-            "BRISTOL BS1 6XY",
-        )),
+        bill_to: bill_to(),
+        ship_to: Some(ship_to()),
         items: items(line_count),
         comments: Some(COMMENTS.to_string()),
-    })
+    };
+    SalesOrder::parse_in(
+        &record,
+        letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+        orientation,
+    )
     .unwrap()
 }
 
+fn designs_directory() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../designs")
+}
+
 fn design_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../designs")
-        .join(format!("{name}.svg"))
+    designs_directory().join(format!("{name}.svg"))
 }
 
 fn elements_by_id(svg: &str) -> BTreeMap<String, String> {
@@ -208,6 +259,15 @@ fn elements_by_id(svg: &str) -> BTreeMap<String, String> {
             let after_id = line.split_once(" id=\"")?.1;
             let id = after_id.split_once('"')?.0;
             Some((id.to_string(), line.to_string()))
+        })
+        .collect()
+}
+
+fn ids_in_order(svg: &str) -> Vec<String> {
+    svg.lines()
+        .filter_map(|line| {
+            let after_id = line.split_once(" id=\"")?.1;
+            Some(after_id.split_once('"')?.0.to_string())
         })
         .collect()
 }
@@ -237,13 +297,24 @@ fn differences(design: &str, rendered: &str) -> Vec<String> {
         .collect()
 }
 
+fn every_layout() -> Vec<(&'static str, Paper, Orientation, Render)> {
+    let mut layouts = Vec::new();
+    for (name, _, render) in BUILT_DOCUMENTS {
+        for paper in EVERY_PAPER {
+            for orientation in EVERY_ORIENTATION {
+                layouts.push((name, paper, orientation, render));
+            }
+        }
+    }
+    layouts
+}
+
 #[test]
 fn every_built_document_matches_its_design() {
-    let letterhead = letterhead();
     let update = std::env::var_os(UPDATE_VARIABLE).is_some();
     let mut problems = Vec::new();
-    for (name, render) in BUILT_DOCUMENTS {
-        let pages = render(&letterhead, 3).pages;
+    for (name, orientation, render) in BUILT_DOCUMENTS {
+        let pages = render(DESIGN_PAPER, orientation, DESIGN_LINE_COUNT).pages;
         assert_eq!(pages.len(), 1, "the {name} design sample must fit one page");
         let rendered = &pages[0];
         let path = design_path(name);
@@ -271,92 +342,37 @@ fn every_built_document_matches_its_design() {
 
 #[test]
 fn every_element_on_every_page_has_its_own_well_formed_id() {
-    let letterhead = letterhead();
-    for (name, render) in BUILT_DOCUMENTS {
-        for (page_index, page) in render(&letterhead, 40).pages.iter().enumerate() {
+    for (name, paper, orientation, render) in every_layout() {
+        let pages = render(paper, orientation, MANY_LINES).pages;
+        for (page_index, page) in pages.iter().enumerate() {
+            let place = format!("{name} {paper:?} {orientation:?} page {page_index}");
             let mut seen = BTreeSet::new();
-            for id in elements_by_id_in_order(page) {
+            for id in ids_in_order(page) {
                 let well_formed = id.split('.').all(|segment| {
                     !segment.is_empty()
                         && segment
                             .chars()
                             .all(|character| matches!(character, 'a'..='z' | '0'..='9' | '_'))
                 });
-                assert!(
-                    well_formed,
-                    "{name} page {page_index}: {id} breaks the scheme"
-                );
-                assert!(
-                    seen.insert(id.clone()),
-                    "{name} page {page_index}: {id} appears twice"
-                );
+                assert!(well_formed, "{place}: {id} breaks the scheme");
+                assert!(seen.insert(id.clone()), "{place}: {id} appears twice");
             }
         }
     }
 }
 
-fn elements_by_id_in_order(svg: &str) -> Vec<String> {
-    svg.lines()
-        .filter_map(|line| {
-            let after_id = line.split_once(" id=\"")?.1;
-            Some(after_id.split_once('"')?.0.to_string())
-        })
-        .collect()
-}
-
 #[test]
-fn every_built_document_header_fits_its_page_side_by_side() {
-    let letterhead = letterhead();
-    for (name, render) in BUILT_DOCUMENTS {
-        let fit = render(&letterhead, 1);
+fn every_header_row_fits_its_page_side_by_side() {
+    for (name, paper, orientation, render) in every_layout() {
+        let fit = render(paper, orientation, 1);
         assert!(
-            fit.widest_header_row <= usize::from(fit.panel_capacity),
-            "{name} puts {} panels in a row, more than the {} its page holds",
+            fit.widest_header_row <= usize::from(fit.panels_across),
+            "{name} on {paper:?} {orientation:?} puts {} panels in a row, more than the {} that fit",
             fit.widest_header_row,
-            fit.panel_capacity
+            fit.panels_across
         );
     }
 }
-
-fn x_of(svg: &str, id: &str) -> String {
-    let marker = format!(" id=\"{id}\"");
-    let line = svg.lines().find(|line| line.contains(&marker)).unwrap();
-    line.split_once(" x=\"")
-        .unwrap()
-        .1
-        .split_once('"')
-        .unwrap()
-        .0
-        .to_string()
-}
-
-#[test]
-fn a_landscape_header_row_places_its_panels_where_the_packing_list_design_does() {
-    let order = sample_sales_order(3);
-    let mut description = order.description();
-    description.page = Page::A4_LANDSCAPE;
-    let mut panels = description.header.into_iter().flatten();
-    let references = panels.next().unwrap();
-    let parties: Vec<_> = panels.skip(1).collect();
-    description.header = vec![std::iter::once(references).chain(parties).collect()];
-    let pages = description.render_svg(&letterhead()).unwrap();
-    let page = &pages[0];
-    assert!(page.contains("width=\"297mm\" height=\"210mm\""));
-    assert_eq!(
-        x_of(page, "details.references.purchase_order_number.label.cell"),
-        "15"
-    );
-    assert_eq!(x_of(page, "parties.bill_to.heading.cell"), "105");
-    assert_eq!(x_of(page, "parties.ship_to.heading.cell"), "195");
-    assert_eq!(x_of(page, "document.title"), "281.4");
-    assert_eq!(x_of(page, "totals.grand_total.value.cell"), "252.6");
-    if let Some(directory) = std::env::var_os("LANDSCAPE_PREVIEW_DIRECTORY") {
-        std::fs::write(PathBuf::from(directory).join("landscape.svg"), page).unwrap();
-    }
-}
-
-const CHARACTER_WIDTH_MM: f64 = 1.8;
-const MEASUREMENT_TOLERANCE_MM: f64 = 0.001;
 
 fn attribute<'line>(line: &'line str, name: &str) -> Option<&'line str> {
     line.split_once(&format!(" {name}=\""))
@@ -389,12 +405,28 @@ fn cell_id_for(text_id: &str) -> Option<String> {
     Some(format!("{base}.cell"))
 }
 
+fn text_span_mm(line: &str) -> (f64, f64) {
+    let characters = u32::try_from(text_content(line).chars().count()).unwrap();
+    let text_width_mm = f64::from(characters) * CHARACTER_WIDTH_MM;
+    let anchor_mm = millimetres(line, "x");
+    if line.contains("text-anchor:end") {
+        (anchor_mm - text_width_mm, anchor_mm)
+    } else if line.contains("text-anchor:middle") {
+        (
+            anchor_mm - text_width_mm / 2.0,
+            anchor_mm + text_width_mm / 2.0,
+        )
+    } else {
+        (anchor_mm, anchor_mm + text_width_mm)
+    }
+}
+
 #[test]
-fn all_text_keeps_its_padding_inside_its_cell() {
-    let letterhead = letterhead();
+fn all_text_keeps_its_padding_inside_its_cell_on_every_page() {
     let padding_mm = f64::from(PADDING_COLUMNS) * CHARACTER_WIDTH_MM;
-    for (name, render) in BUILT_DOCUMENTS {
-        for (page_index, page) in render(&letterhead, 40).pages.iter().enumerate() {
+    for (name, paper, orientation, render) in every_layout() {
+        let pages = render(paper, orientation, MANY_LINES).pages;
+        for (page_index, page) in pages.iter().enumerate() {
             let elements = elements_by_id(page);
             for (id, line) in &elements {
                 if !line.starts_with("<text") {
@@ -405,26 +437,61 @@ fn all_text_keeps_its_padding_inside_its_cell() {
                 };
                 let cell_left_mm = millimetres(cell, "x");
                 let cell_right_mm = cell_left_mm + millimetres(cell, "width");
-                let text_width_mm =
-                    f64::from(u32::try_from(text_content(line).chars().count()).unwrap())
-                        * CHARACTER_WIDTH_MM;
-                let anchor_mm = millimetres(line, "x");
-                let (text_left_mm, text_right_mm) = if line.contains("text-anchor:end") {
-                    (anchor_mm - text_width_mm, anchor_mm)
-                } else if line.contains("text-anchor:middle") {
-                    (
-                        anchor_mm - text_width_mm / 2.0,
-                        anchor_mm + text_width_mm / 2.0,
-                    )
-                } else {
-                    (anchor_mm, anchor_mm + text_width_mm)
-                };
+                let (text_left_mm, text_right_mm) = text_span_mm(line);
                 assert!(
                     text_left_mm + MEASUREMENT_TOLERANCE_MM >= cell_left_mm + padding_mm
                         && text_right_mm <= cell_right_mm - padding_mm + MEASUREMENT_TOLERANCE_MM,
-                    "{name} page {page_index}: {id} runs into the padding of its cell"
+                    "{name} {paper:?} {orientation:?} page {page_index}: {id} runs into the padding of its cell"
                 );
             }
         }
+    }
+}
+
+fn x_of(svg: &str, id: &str) -> String {
+    let marker = format!(" id=\"{id}\"");
+    let line = svg.lines().find(|line| line.contains(&marker)).unwrap();
+    attribute(line, "x").unwrap().to_string()
+}
+
+#[test]
+fn an_a4_landscape_header_row_places_its_panels_where_the_packing_list_design_does() {
+    let pages = sample_sales_order(Paper::A4, Orientation::Landscape, 1)
+        .description()
+        .render_svg()
+        .unwrap();
+    let page = &pages[0];
+    let landscape = Page::new(Paper::A4, Orientation::Landscape);
+    assert!(page.contains("width=\"297mm\" height=\"210mm\""));
+    assert_eq!(
+        x_of(page, "details.references.purchase_order_number.label.cell"),
+        "15"
+    );
+    assert_eq!(
+        x_of(page, "details.document.order_number.label.cell"),
+        "105"
+    );
+    assert_eq!(x_of(page, "parties.bill_to.heading.cell"), "195");
+    assert_eq!(x_of(page, "parties.ship_to.heading.cell"), "195");
+    assert_eq!(
+        x_of(page, "document.title"),
+        format!("{}", landscape.grid.x_mm(landscape.columns))
+    );
+}
+
+#[test]
+fn write_the_orientation_comparison_when_asked() {
+    let Some(directory) = std::env::var_os(SAMPLE_DIRECTORY_VARIABLE) else {
+        return;
+    };
+    let directory = PathBuf::from(directory);
+    let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
+    for (orientation, file_name) in [
+        (Orientation::Portrait, "sales_quotation_portrait.pdf"),
+        (Orientation::Landscape, "sales_quotation_landscape.pdf"),
+    ] {
+        let letterhead = letterhead(Paper::UsLetter, logo.clone());
+        let quotation = sales_quotation_on(letterhead, orientation, COMPARISON_LINE_COUNT);
+        std::fs::write(directory.join(file_name), quotation.render().unwrap()).unwrap();
     }
 }

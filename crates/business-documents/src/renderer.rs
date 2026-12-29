@@ -5,8 +5,8 @@ use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
 use crate::sections::{
-    COMMENTS_STEPS, DetailBox, PARTY_BAND_STEPS, Party, TotalRow, draw_comments, draw_details,
-    draw_page_number, draw_party, draw_totals, rows_steps,
+    COMMENTS_STEPS, DetailBox, Party, TotalRow, draw_comments, draw_details, draw_page_number,
+    draw_party, draw_totals, party_steps, rows_steps,
 };
 use crate::table::{TableLine, draw_table};
 
@@ -19,27 +19,39 @@ pub(crate) struct PartyBox<'content> {
 pub(crate) enum Panel<'content> {
     Details(DetailBox<'content>),
     Party(PartyBox<'content>),
+    Stack(Vec<Panel<'content>>),
 }
 
 impl Panel<'_> {
     fn steps(&self) -> u16 {
         match self {
             Self::Details(detail_box) => rows_steps(detail_box.rows.len()),
-            Self::Party(_) => PARTY_BAND_STEPS,
+            Self::Party(party_box) => party_steps(party_box.party),
+            Self::Stack(panels) => panels.iter().map(Panel::steps).fold(0, u16::saturating_add),
         }
     }
 
-    fn draw(&self, canvas: &mut Canvas, first_column: u16, first_step: u16) {
+    fn draw(&self, canvas: &mut Canvas, page: Page, first_column: u16, first_step: u16) {
         match self {
-            Self::Details(detail_box) => draw_details(canvas, first_column, first_step, detail_box),
+            Self::Details(detail_box) => {
+                draw_details(canvas, page, first_column, first_step, detail_box);
+            }
             Self::Party(party_box) => draw_party(
                 canvas,
+                page,
                 first_column,
                 first_step,
                 party_box.key,
                 party_box.heading,
                 party_box.party,
             ),
+            Self::Stack(panels) => {
+                let mut panel_step = first_step;
+                for panel in panels {
+                    panel.draw(canvas, page, first_column, panel_step);
+                    panel_step = panel_step.saturating_add(panel.steps());
+                }
+            }
         }
     }
 }
@@ -65,6 +77,7 @@ impl Closing<'_> {
 
 pub(crate) struct Description<'content, Line> {
     pub(crate) page: Page,
+    pub(crate) letterhead: &'content Letterhead,
     pub(crate) title: &'static str,
     pub(crate) number: &'content str,
     pub(crate) header: Vec<Vec<Panel<'content>>>,
@@ -82,16 +95,17 @@ impl<Line: TableLine> Description<'_, Line> {
         PagePlan::new(self.page, &row_heights, self.closing.steps())
     }
 
-    pub(crate) fn render(&self, letterhead: &Letterhead) -> Result<Vec<u8>, LayoutProblem> {
-        self.build(letterhead)?.finish()
+    pub(crate) fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
+        self.build()?.finish()
     }
 
     #[cfg(test)]
-    pub(crate) fn render_svg(&self, letterhead: &Letterhead) -> Result<Vec<String>, LayoutProblem> {
-        Ok(self.build(letterhead)?.svg_pages())
+    pub(crate) fn render_svg(&self) -> Result<Vec<String>, LayoutProblem> {
+        Ok(self.build()?.svg_pages())
     }
 
-    fn build(&self, letterhead: &Letterhead) -> Result<DocumentBuilder, LayoutProblem> {
+    fn build(&self) -> Result<DocumentBuilder, LayoutProblem> {
+        let letterhead = self.letterhead;
         let mut builder =
             DocumentBuilder::new(&format!("{} {}", self.title, self.number), self.page.grid);
         let logo = builder.add_image(letterhead.logo())?;
@@ -126,7 +140,7 @@ impl<Line: TableLine> Description<'_, Line> {
             let panel_count = u16::try_from(row.len()).unwrap_or(u16::MAX);
             for (position, panel) in (0..).zip(row) {
                 let first_column = self.page.panel_first_column(position, panel_count);
-                panel.draw(canvas, first_column, first_step);
+                panel.draw(canvas, self.page, first_column, first_step);
             }
         }
     }

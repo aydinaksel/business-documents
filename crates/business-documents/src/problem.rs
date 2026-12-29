@@ -1,10 +1,7 @@
-use chrono::NaiveDate;
 use std::fmt;
 
-use document_layout::{LayoutProblem, LineText, TextProblem, WrappedText};
+use document_layout::{LayoutProblem, LineText, TextProblem};
 use standard_values::{CurrencyCodeProblem, Problem};
-
-use crate::formatting::format_date;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reason {
@@ -66,40 +63,4 @@ pub(crate) fn parse_line<const MAXIMUM_CHARACTERS: usize>(
     text: &str,
 ) -> Result<LineText<MAXIMUM_CHARACTERS>, DocumentProblem> {
     LineText::try_from(text).map_err(|problem| DocumentProblem::new(field, Reason::Text(problem)))
-}
-
-pub(crate) fn parse_optional_line<const MAXIMUM_CHARACTERS: usize>(
-    field: impl Into<String>,
-    text: Option<&str>,
-) -> Result<Option<LineText<MAXIMUM_CHARACTERS>>, DocumentProblem> {
-    match text.map(str::trim) {
-        None | Some("") => Ok(None),
-        Some(present) => parse_line(field, present).map(Some),
-    }
-}
-
-pub(crate) fn parse_optional_paragraph<const LINE_CHARACTERS: usize, const MAXIMUM_LINES: usize>(
-    field: impl Into<String>,
-    text: Option<&str>,
-) -> Result<Option<WrappedText<LINE_CHARACTERS, MAXIMUM_LINES>>, DocumentProblem> {
-    match text.map(str::trim) {
-        None | Some("") => Ok(None),
-        Some(present) => WrappedText::try_from(present)
-            .map(Some)
-            .map_err(|problem| DocumentProblem::new(field, Reason::Text(problem))),
-    }
-}
-
-pub(crate) fn parse_date<const MAXIMUM_CHARACTERS: usize>(
-    field: impl Into<String>,
-    date: NaiveDate,
-) -> Result<LineText<MAXIMUM_CHARACTERS>, DocumentProblem> {
-    parse_line(field, &format_date(date))
-}
-
-pub(crate) fn parse_optional_date<const MAXIMUM_CHARACTERS: usize>(
-    field: impl Into<String>,
-    date: Option<NaiveDate>,
-) -> Result<Option<LineText<MAXIMUM_CHARACTERS>>, DocumentProblem> {
-    date.map(|date| parse_date(field, date)).transpose()
 }

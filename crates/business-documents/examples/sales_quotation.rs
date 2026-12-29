@@ -1,8 +1,8 @@
 use std::error::Error;
 
 use business_documents::{
-    Letterhead, LetterheadRecord, PartyRecord, PricedItemsRecord, PricedLineRecord, SalesQuotation,
-    SalesQuotationRecord,
+    Letterhead, LetterheadRecord, Paper, PartyRecord, PricedItemsRecord, PricedLineRecord,
+    SalesQuotation, SalesQuotationRecord, UnitOfMeasure,
 };
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
@@ -17,6 +17,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         return Err("usage: sales_quotation <logo.png> <output.pdf>".into());
     };
     let letterhead = Letterhead::try_from(LetterheadRecord {
+        paper: Paper::A4,
         logo_png: std::fs::read(logo_path)?,
         company_name: "EXAMPLE TRADING LTD".to_string(),
         contact_lines: vec![
@@ -26,8 +27,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             "SALES@EXAMPLE.COM".to_string(),
         ],
     })?;
-    let quotation = SalesQuotation::try_from(sample_quotation()?)?;
-    std::fs::write(output_path, quotation.render(&letterhead)?)?;
+    let quotation = SalesQuotation::parse(&sample_quotation()?, letterhead)?;
+    std::fs::write(output_path, quotation.render()?)?;
     Ok(())
 }
 
@@ -102,7 +103,7 @@ fn sample_line(number: u32) -> Option<PricedLineRecord> {
         item_code: format!("CW-{number:04}"),
         description: description.to_string(),
         quantity,
-        unit_of_measure: Some("SQFT".to_string()),
+        unit_of_measure: Some(UnitOfMeasure::SquareFeet),
         unit_price,
         line_total: quantity.checked_mul(unit_price)?.round_dp(2),
     })

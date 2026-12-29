@@ -14,7 +14,7 @@ pub use element_id::ElementId;
 pub use fonts::{CHARACTER_ADVANCE_FRACTION, Weight, font_draws};
 pub use grid::{Area, Grid};
 pub use printpdf::RawImage;
-pub use text::{LineText, TextProblem, WrappedText};
+pub use text::{FittedLine, FittedParagraph, LineText, TextProblem, WrappedText};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LayoutProblem {

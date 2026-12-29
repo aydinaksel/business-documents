@@ -1,6 +1,6 @@
 use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawImage, Weight};
 
-use crate::page::Page;
+use crate::page::{Page, Paper};
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{TITLE, draw_text};
 
@@ -15,6 +15,7 @@ const MAXIMUM_CONTACT_LINES: usize = 4;
 
 #[derive(Clone, Debug)]
 pub struct LetterheadRecord {
+    pub paper: Paper,
     pub logo_png: Vec<u8>,
     pub company_name: String,
     pub contact_lines: Vec<String>,
@@ -22,6 +23,7 @@ pub struct LetterheadRecord {
 
 #[derive(Clone, Debug)]
 pub struct Letterhead {
+    paper: Paper,
     logo: RawImage,
     company_name: LineText<COMPANY_LINE_CHARACTERS>,
     contact_lines: Vec<LineText<COMPANY_LINE_CHARACTERS>>,
@@ -52,6 +54,7 @@ impl TryFrom<LetterheadRecord> for Letterhead {
             .map(|(index, line)| parse_line(format!("letterhead.contact_lines[{index}]"), line))
             .collect::<Result<_, _>>()?;
         Ok(Self {
+            paper: record.paper,
             logo,
             company_name,
             contact_lines,
@@ -60,6 +63,10 @@ impl TryFrom<LetterheadRecord> for Letterhead {
 }
 
 impl Letterhead {
+    pub(crate) const fn paper(&self) -> Paper {
+        self.paper
+    }
+
     pub(crate) fn logo(&self) -> &RawImage {
         &self.logo
     }
@@ -105,6 +112,7 @@ impl Letterhead {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::{Letterhead, LetterheadRecord};
+    use crate::page::Paper;
 
     const ONE_PIXEL_PNG: &[u8] = &[
         0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44,
@@ -115,7 +123,12 @@ pub(crate) mod tests {
     ];
 
     pub(crate) fn letterhead() -> Letterhead {
+        letterhead_on(Paper::A4)
+    }
+
+    pub(crate) fn letterhead_on(paper: Paper) -> Letterhead {
         Letterhead::try_from(LetterheadRecord {
+            paper,
             logo_png: ONE_PIXEL_PNG.to_vec(),
             company_name: "EXAMPLE TRADING LTD".to_string(),
             contact_lines: Vec::new(),

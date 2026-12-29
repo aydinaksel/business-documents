@@ -52,11 +52,11 @@ impl PagePlan {
 #[cfg(test)]
 mod tests {
     use super::PagePlan;
-    use crate::page::Page;
+    use crate::page::{Orientation, Page, Paper};
 
     #[test]
     fn portrait_details_and_parties_stack_with_the_table_below() {
-        let plan = PagePlan::new(Page::A4_PORTRAIT, &[18, 12], 15);
+        let plan = PagePlan::new(Page::new(Paper::A4, Orientation::Portrait), &[18, 12], 15);
         assert_eq!(plan.header_row_steps, vec![14, 33]);
         assert_eq!(plan.table_step, 49);
         assert_eq!(plan.closing_step, 104);
@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn one_landscape_header_row_puts_the_table_where_the_packing_list_design_does() {
-        let plan = PagePlan::new(Page::A4_LANDSCAPE, &[15], 0);
+        let plan = PagePlan::new(Page::new(Paper::A4, Orientation::Landscape), &[15], 0);
         assert_eq!(plan.header_row_steps, vec![14]);
         assert_eq!(plan.table_step, 33);
         assert_eq!(plan.continued_page_row_steps(), 44);
@@ -75,8 +75,8 @@ mod tests {
 
     #[test]
     fn every_extra_detail_row_moves_the_table_down_by_one_row() {
-        let designed = PagePlan::new(Page::A4_PORTRAIT, &[18, 12], 15);
-        let taller = PagePlan::new(Page::A4_PORTRAIT, &[21, 12], 15);
+        let designed = PagePlan::new(Page::new(Paper::A4, Orientation::Portrait), &[18, 12], 15);
+        let taller = PagePlan::new(Page::new(Paper::A4, Orientation::Portrait), &[21, 12], 15);
         assert_eq!(taller.table_step, designed.table_step + 3);
         assert_eq!(taller.closing_step, designed.closing_step);
     }

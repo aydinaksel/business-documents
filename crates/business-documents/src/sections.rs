@@ -1,48 +1,54 @@
-use document_layout::{Area, Canvas, ElementId, LineText, Placement, Weight, WrappedText};
+use chrono::NaiveDate;
+use document_layout::{
+    Area, Canvas, ElementId, FittedLine, FittedParagraph, LineText, Placement, Weight,
+};
 use rust_decimal::Decimal;
 
-use crate::formatting::format_figure;
-use crate::page::{PANEL_COLUMNS, Page};
+use crate::formatting::{format_date, format_figure};
+use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
     BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, cell_characters,
-    draw_cell, draw_text, widened,
+    draw_cell, draw_text,
 };
 
-const DETAIL_LABEL_COLUMNS: u16 = 24;
-const DETAIL_VALUE_COLUMNS: u16 = PANEL_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
-pub(crate) const DETAIL_LABEL_CHARACTERS: usize = cell_characters(DETAIL_LABEL_COLUMNS);
-pub(crate) const DETAIL_VALUE_CHARACTERS: usize = cell_characters(DETAIL_VALUE_COLUMNS);
-pub(crate) const MAXIMUM_DETAIL_ROWS: u16 = 10;
-
-const PARTY_BODY_ROWS: u16 = 3;
-const PARTY_BODY_STEPS: u16 = ROW_STEPS.saturating_mul(PARTY_BODY_ROWS);
-pub(crate) const PARTY_BAND_STEPS: u16 = ROW_STEPS.saturating_add(PARTY_BODY_STEPS);
-const PARTY_LINE_CHARACTERS: usize = cell_characters(PANEL_COLUMNS);
-const MAXIMUM_PARTY_LINES: usize = widened(PARTY_BODY_ROWS);
+const PARTY_MINIMUM_BODY_ROWS: usize = 3;
+const MAXIMUM_PARTY_LINES: usize = 6;
 
 const TOTAL_LABEL_COLUMNS: u16 = 13;
 pub(crate) const FIGURE_COLUMNS: u16 = 16;
 pub(crate) const FIGURE_CHARACTERS: usize = cell_characters(FIGURE_COLUMNS);
 
 const COMMENTS_TOTALS_GAP_COLUMNS: u16 = 4;
-pub(crate) const COMMENTS_STEPS: u16 = 15;
-const COMMENT_LINE_STEPS: u16 = 2;
-pub(crate) const MAXIMUM_COMMENT_LINES: usize = 6;
+const COMMENT_ROWS: u16 = 5;
+pub(crate) const COMMENTS_STEPS: u16 = ROW_STEPS.saturating_mul(COMMENT_ROWS);
+const MAXIMUM_COMMENT_LINES: usize = 5;
 
-type DetailLabel = LineText<DETAIL_LABEL_CHARACTERS>;
-pub(crate) type DetailValue = LineText<DETAIL_VALUE_CHARACTERS>;
+pub(crate) type DetailValue = FittedLine;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
-pub(crate) type Comments<const LINE_CHARACTERS: usize> =
-    WrappedText<LINE_CHARACTERS, MAXIMUM_COMMENT_LINES>;
-pub(crate) type PortraitComments =
-    Comments<{ cell_characters(comment_columns(Page::A4_PORTRAIT.columns)) }>;
 
-pub(crate) const fn comment_columns(page_columns: u16) -> u16 {
-    page_columns
+fn detail_label_columns(page: Page) -> u16 {
+    page.panel_columns.checked_div(2).unwrap_or(0)
+}
+
+fn detail_value_columns(page: Page) -> u16 {
+    page.panel_columns
+        .saturating_sub(detail_label_columns(page))
+}
+
+pub(crate) fn detail_label_characters(page: Page) -> usize {
+    cell_characters(detail_label_columns(page))
+}
+
+fn comment_columns(page: Page) -> u16 {
+    page.columns
         .saturating_sub(FIGURE_COLUMNS)
         .saturating_sub(TOTAL_LABEL_COLUMNS)
         .saturating_sub(COMMENTS_TOTALS_GAP_COLUMNS)
+}
+
+pub(crate) fn rows_steps(rows: usize) -> u16 {
+    u16::try_from(rows).map_or(u16::MAX, |rows| rows.saturating_mul(ROW_STEPS))
 }
 
 pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
@@ -53,8 +59,53 @@ pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
     parse_line(field, &format_figure(value, decimal_places))
 }
 
-pub(crate) fn rows_steps(rows: usize) -> u16 {
-    u16::try_from(rows).map_or(u16::MAX, |rows| rows.saturating_mul(ROW_STEPS))
+fn fit(
+    field: impl Into<String>,
+    text: &str,
+    maximum: usize,
+) -> Result<FittedLine, DocumentProblem> {
+    FittedLine::fit(text, maximum)
+        .map_err(|problem| DocumentProblem::new(field, Reason::Text(problem)))
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DetailValues {
+    characters: usize,
+}
+
+impl DetailValues {
+    pub(crate) fn for_page(page: Page) -> Self {
+        Self {
+            characters: cell_characters(detail_value_columns(page)),
+        }
+    }
+
+    pub(crate) fn text(self, field: &str, text: &str) -> Result<DetailValue, DocumentProblem> {
+        fit(field, text, self.characters)
+    }
+
+    pub(crate) fn optional_text(
+        self,
+        field: &str,
+        text: Option<&str>,
+    ) -> Result<Option<DetailValue>, DocumentProblem> {
+        match text.map(str::trim) {
+            None | Some("") => Ok(None),
+            Some(present) => self.text(field, present).map(Some),
+        }
+    }
+
+    pub(crate) fn date(self, field: &str, date: NaiveDate) -> Result<DetailValue, DocumentProblem> {
+        self.text(field, &format_date(date))
+    }
+
+    pub(crate) fn optional_date(
+        self,
+        field: &str,
+        date: Option<NaiveDate>,
+    ) -> Result<Option<DetailValue>, DocumentProblem> {
+        date.map(|date| self.date(field, date)).transpose()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -65,7 +116,7 @@ pub struct DetailFieldRecord {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DetailField {
-    label: DetailLabel,
+    label: FittedLine,
     value: DetailValue,
 }
 
@@ -83,22 +134,28 @@ pub(crate) fn parse_extra_details(
     field: &str,
     records: &[DetailFieldRecord],
     fixed_rows: usize,
+    page: Page,
 ) -> Result<Vec<DetailField>, DocumentProblem> {
     let rows = fixed_rows.saturating_add(records.len());
-    let maximum = usize::from(MAXIMUM_DETAIL_ROWS);
+    let maximum = usize::from(page.maximum_detail_rows);
     if rows > maximum {
         return Err(DocumentProblem::new(
             field,
             Reason::TooManyRows { rows, maximum },
         ));
     }
+    let values = DetailValues::for_page(page);
     records
         .iter()
         .enumerate()
         .map(|(index, record)| {
             Ok(DetailField {
-                label: parse_line(format!("{field}[{index}].label"), &record.label)?,
-                value: parse_line(format!("{field}[{index}].value"), &record.value)?,
+                label: fit(
+                    format!("{field}[{index}].label"),
+                    &record.label,
+                    detail_label_characters(page),
+                )?,
+                value: values.text(&format!("{field}[{index}].value"), &record.value)?,
             })
         })
         .collect()
@@ -157,7 +214,7 @@ impl<'value> DetailRow<'value> {
         Self {
             key: RowKey::Named(key),
             label,
-            value: value.map(LineText::as_str),
+            value: value.map(FittedLine::as_str),
         }
     }
 }
@@ -169,13 +226,15 @@ pub(crate) struct DetailBox<'value> {
 
 pub(crate) fn draw_details(
     canvas: &mut Canvas,
+    page: Page,
     first_column: u16,
     first_step: u16,
     detail_box: &DetailBox<'_>,
 ) {
     let box_id = ElementId::root("details").child(detail_box.key);
-    let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
-    let value_columns = DETAIL_VALUE_COLUMNS;
+    let label_columns = detail_label_columns(page);
+    let value_first_column = first_column.saturating_add(label_columns);
+    let value_columns = detail_value_columns(page);
     let mut row_step = first_step;
     for row in &detail_box.rows {
         let row_id = row.key.id(&box_id);
@@ -185,7 +244,7 @@ pub(crate) fn draw_details(
         draw_cell(
             canvas,
             label_id.child("cell"),
-            Area::new(first_column, DETAIL_LABEL_COLUMNS, row_step, ROW_STEPS),
+            Area::new(first_column, label_columns, row_step, ROW_STEPS),
             CellKind::Label,
         );
         draw_cell(
@@ -194,28 +253,26 @@ pub(crate) fn draw_details(
             Area::new(value_first_column, value_columns, row_step, ROW_STEPS),
             CellKind::Value,
         );
-        let label_placement = Placement::StartAt {
-            column: first_column.saturating_add(PADDING_COLUMNS),
-        };
         draw_text(
             canvas,
             label_id.child("text"),
             row.label,
-            label_placement,
+            Placement::StartAt {
+                column: first_column.saturating_add(PADDING_COLUMNS),
+            },
             baseline_step,
             Weight::Bold,
         );
         if let Some(value) = row.value {
-            let value_placement = Placement::EndAt {
-                column: first_column
-                    .saturating_add(PANEL_COLUMNS)
-                    .saturating_sub(PADDING_COLUMNS),
-            };
             draw_text(
                 canvas,
                 value_id.child("text"),
                 value,
-                value_placement,
+                Placement::EndAt {
+                    column: value_first_column
+                        .saturating_add(value_columns)
+                        .saturating_sub(PADDING_COLUMNS),
+                },
                 baseline_step,
                 Weight::Regular,
             );
@@ -232,37 +289,56 @@ pub struct PartyRecord {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Party {
-    lines: Vec<LineText<PARTY_LINE_CHARACTERS>>,
+    lines: Vec<String>,
 }
 
 impl Party {
-    pub(crate) fn parse(field: &str, record: &PartyRecord) -> Result<Self, DocumentProblem> {
-        let address_lines: Vec<&str> = record
+    pub(crate) fn parse(
+        field: &str,
+        record: &PartyRecord,
+        page: Page,
+    ) -> Result<Self, DocumentProblem> {
+        let line_characters = cell_characters(page.panel_columns);
+        let named = std::iter::once((format!("{field}.name"), record.name.as_str()));
+        let addressed = record
             .address_lines
             .iter()
             .map(|line| line.trim())
             .filter(|line| !line.is_empty())
-            .collect();
-        let line_count = address_lines.len().saturating_add(1);
-        if line_count > MAXIMUM_PARTY_LINES {
+            .enumerate()
+            .map(|(index, line)| (format!("{field}.address_lines[{index}]"), line));
+        let mut lines = Vec::new();
+        for (line_field, text) in named.chain(addressed) {
+            let wrapped = FittedParagraph::wrap(text, line_characters, MAXIMUM_PARTY_LINES)
+                .map_err(|problem| DocumentProblem::new(line_field, Reason::Text(problem)))?;
+            lines.extend(wrapped.lines().iter().cloned());
+        }
+        if lines.len() > MAXIMUM_PARTY_LINES {
             return Err(DocumentProblem::new(
-                format!("{field}.address_lines"),
+                field,
                 Reason::TooManyLines {
-                    lines: line_count,
+                    lines: lines.len(),
                     maximum: MAXIMUM_PARTY_LINES,
                 },
             ));
-        }
-        let mut lines = vec![parse_line(format!("{field}.name"), &record.name)?];
-        for (index, line) in address_lines.into_iter().enumerate() {
-            lines.push(parse_line(format!("{field}.address_lines[{index}]"), line)?);
         }
         Ok(Self { lines })
     }
 }
 
+fn party_body_rows(party: Option<&Party>) -> usize {
+    party
+        .map_or(0, |present| present.lines.len())
+        .max(PARTY_MINIMUM_BODY_ROWS)
+}
+
+pub(crate) fn party_steps(party: Option<&Party>) -> u16 {
+    rows_steps(party_body_rows(party).saturating_add(1))
+}
+
 pub(crate) fn draw_party(
     canvas: &mut Canvas,
+    page: Page,
     first_column: u16,
     first_step: u16,
     key: &'static str,
@@ -274,12 +350,12 @@ pub(crate) fn draw_party(
     let body_step = first_step.saturating_add(ROW_STEPS);
     let centered = Placement::CenteredIn {
         first_column,
-        columns: PANEL_COLUMNS,
+        columns: page.panel_columns,
     };
     draw_cell(
         canvas,
         heading_id.child("cell"),
-        Area::new(first_column, PANEL_COLUMNS, first_step, ROW_STEPS),
+        Area::new(first_column, page.panel_columns, first_step, ROW_STEPS),
         CellKind::Label,
     );
     draw_text(
@@ -293,7 +369,12 @@ pub(crate) fn draw_party(
     draw_cell(
         canvas,
         party_id.child("body").child("cell"),
-        Area::new(first_column, PANEL_COLUMNS, body_step, PARTY_BODY_STEPS),
+        Area::new(
+            first_column,
+            page.panel_columns,
+            body_step,
+            rows_steps(party_body_rows(party)),
+        ),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
@@ -302,7 +383,7 @@ pub(crate) fn draw_party(
         draw_text(
             canvas,
             party_id.child("body").child("line").index(position),
-            line.as_str(),
+            line,
             centered,
             baseline_step,
             Weight::Regular,
@@ -352,17 +433,13 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
             Area::new(value_first_column, FIGURE_COLUMNS, row_step, ROW_STEPS),
             value_kind,
         );
-        let label_placement = Placement::EndAt {
-            column: value_first_column.saturating_sub(PADDING_COLUMNS),
-        };
-        let value_placement = Placement::EndAt {
-            column: page.columns.saturating_sub(PADDING_COLUMNS),
-        };
         draw_text(
             canvas,
             label_id.child("text"),
             row.label,
-            label_placement,
+            Placement::EndAt {
+                column: value_first_column.saturating_sub(PADDING_COLUMNS),
+            },
             baseline_step,
             Weight::Bold,
         );
@@ -370,7 +447,9 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
             canvas,
             value_id.child("text"),
             row.value.as_str(),
-            value_placement,
+            Placement::EndAt {
+                column: page.columns.saturating_sub(PADDING_COLUMNS),
+            },
             baseline_step,
             value_weight,
         );
@@ -378,17 +457,32 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
     }
 }
 
+pub(crate) fn parse_comments(
+    field: &str,
+    text: Option<&str>,
+    page: Page,
+) -> Result<Option<FittedParagraph>, DocumentProblem> {
+    match text.map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(present) => FittedParagraph::wrap(
+            present,
+            cell_characters(comment_columns(page)),
+            MAXIMUM_COMMENT_LINES,
+        )
+        .map(Some)
+        .map_err(|problem| DocumentProblem::new(field, Reason::Text(problem))),
+    }
+}
+
 pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, comments: &[String]) {
-    let columns = comment_columns(page.columns);
-    let area = Area::new(0, columns, first_step, COMMENTS_STEPS);
+    let area = Area::new(0, comment_columns(page), first_step, COMMENTS_STEPS);
     let comments_id = ElementId::root("comments");
     draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
     let placement = Placement::StartAt {
         column: area.first_column.saturating_add(PADDING_COLUMNS),
     };
-    let mut baseline_step = area.first_step.saturating_add(1);
+    let mut baseline_step = first_step.saturating_add(BASELINE_OFFSET_STEPS);
     for (position, line) in comments.iter().enumerate() {
-        baseline_step = baseline_step.saturating_add(COMMENT_LINE_STEPS);
         draw_text(
             canvas,
             comments_id.child("line").index(position),
@@ -397,6 +491,7 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, co
             baseline_step,
             Weight::Regular,
         );
+        baseline_step = baseline_step.saturating_add(ROW_STEPS);
     }
 }
 
