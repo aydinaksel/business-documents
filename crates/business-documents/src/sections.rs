@@ -6,7 +6,7 @@ use crate::page::{PANEL_COLUMNS, Page};
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
     BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, cell_characters,
-    draw_cell, draw_text,
+    draw_cell, draw_text, widened,
 };
 
 const DETAIL_LABEL_COLUMNS: u16 = 24;
@@ -15,11 +15,11 @@ pub(crate) const DETAIL_LABEL_CHARACTERS: usize = cell_characters(DETAIL_LABEL_C
 pub(crate) const DETAIL_VALUE_CHARACTERS: usize = cell_characters(DETAIL_VALUE_COLUMNS);
 pub(crate) const MAXIMUM_DETAIL_ROWS: u16 = 10;
 
-const PARTY_BODY_STEPS: u16 = 7;
+const PARTY_BODY_ROWS: u16 = 3;
+const PARTY_BODY_STEPS: u16 = ROW_STEPS.saturating_mul(PARTY_BODY_ROWS);
 pub(crate) const PARTY_BAND_STEPS: u16 = ROW_STEPS.saturating_add(PARTY_BODY_STEPS);
-const PARTY_LINE_STEPS: u16 = 2;
 const PARTY_LINE_CHARACTERS: usize = cell_characters(PANEL_COLUMNS);
-const MAXIMUM_PARTY_LINES: usize = 3;
+const MAXIMUM_PARTY_LINES: usize = widened(PARTY_BODY_ROWS);
 
 const TOTAL_LABEL_COLUMNS: u16 = 13;
 pub(crate) const FIGURE_COLUMNS: u16 = 16;
@@ -297,9 +297,8 @@ pub(crate) fn draw_party(
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
-    let mut baseline_step = body_step;
+    let mut baseline_step = body_step.saturating_add(BASELINE_OFFSET_STEPS);
     for (position, line) in lines.iter().enumerate() {
-        baseline_step = baseline_step.saturating_add(PARTY_LINE_STEPS);
         draw_text(
             canvas,
             party_id.child("body").child("line").index(position),
@@ -308,6 +307,7 @@ pub(crate) fn draw_party(
             baseline_step,
             Weight::Regular,
         );
+        baseline_step = baseline_step.saturating_add(ROW_STEPS);
     }
 }
 

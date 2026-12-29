@@ -8,8 +8,8 @@ pub(crate) const PADDING_COLUMNS: u16 = 2;
     clippy::as_conversions,
     reason = "From cannot be called in a const, and every u16 fits in a usize"
 )]
-const fn widened(columns: u16) -> usize {
-    columns as usize
+pub(crate) const fn widened(count: u16) -> usize {
+    count as usize
 }
 
 pub(crate) const fn cell_characters(columns: u16) -> usize {

@@ -55,14 +55,14 @@ mod tests {
     use crate::page::Page;
 
     #[test]
-    fn portrait_details_and_parties_keep_the_designed_positions() {
-        let plan = PagePlan::new(Page::A4_PORTRAIT, &[18, 10], 15);
+    fn portrait_details_and_parties_stack_with_the_table_below() {
+        let plan = PagePlan::new(Page::A4_PORTRAIT, &[18, 12], 15);
         assert_eq!(plan.header_row_steps, vec![14, 33]);
-        assert_eq!(plan.table_step, 47);
+        assert_eq!(plan.table_step, 49);
         assert_eq!(plan.closing_step, 104);
-        assert_eq!(plan.first_row_step(), 50);
-        assert_eq!(plan.last_page_row_steps(), 50);
-        assert_eq!(plan.continued_page_row_steps(), 70);
+        assert_eq!(plan.first_row_step(), 52);
+        assert_eq!(plan.last_page_row_steps(), 48);
+        assert_eq!(plan.continued_page_row_steps(), 68);
     }
 
     #[test]
@@ -75,8 +75,8 @@ mod tests {
 
     #[test]
     fn every_extra_detail_row_moves_the_table_down_by_one_row() {
-        let designed = PagePlan::new(Page::A4_PORTRAIT, &[18, 10], 15);
-        let taller = PagePlan::new(Page::A4_PORTRAIT, &[21, 10], 15);
+        let designed = PagePlan::new(Page::A4_PORTRAIT, &[18, 12], 15);
+        let taller = PagePlan::new(Page::A4_PORTRAIT, &[21, 12], 15);
         assert_eq!(taller.table_step, designed.table_step + 3);
         assert_eq!(taller.closing_step, designed.closing_step);
     }
