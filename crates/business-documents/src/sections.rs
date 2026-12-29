@@ -2,10 +2,10 @@ use document_layout::{Area, Canvas, ElementId, LineText, Placement, Weight, Wrap
 use rust_decimal::Decimal;
 
 use crate::formatting::format_figure;
+use crate::page::{PANEL_COLUMNS, Page};
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, HALF_PAGE_COLUMNS, MUTED_BODY, PADDING_COLUMNS, PAGE_COLUMNS,
-    ROW_STEPS, draw_cell, draw_text,
+    BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, draw_cell, draw_text,
 };
 
 const DETAIL_LABEL_COLUMNS: u16 = 24;
@@ -19,17 +19,15 @@ const PARTY_LINE_STEPS: u16 = 2;
 const PARTY_LINE_CHARACTERS: usize = 44;
 const MAXIMUM_PARTY_LINES: usize = 3;
 
-const TOTAL_LABEL_FIRST_COLUMN: u16 = 74;
-const TOTAL_VALUE_FIRST_COLUMN: u16 = 86;
+const TOTAL_LABEL_COLUMNS: u16 = 12;
+const TOTAL_VALUE_COLUMNS: u16 = 14;
 pub(crate) const FIGURE_CHARACTERS: usize = 12;
 
-const COMMENTS_COLUMNS: u16 = 70;
+const COMMENTS_TOTALS_GAP_COLUMNS: u16 = 4;
 pub(crate) const COMMENTS_STEPS: u16 = 15;
 const COMMENT_LINE_STEPS: u16 = 2;
 pub(crate) const COMMENT_LINE_CHARACTERS: usize = 66;
 pub(crate) const MAXIMUM_COMMENT_LINES: usize = 6;
-
-const PAGE_NUMBER_STEP: u16 = 122;
 
 type DetailLabel = LineText<DETAIL_LABEL_CHARACTERS>;
 pub(crate) type DetailValue = LineText<DETAIL_VALUE_CHARACTERS>;
@@ -166,7 +164,7 @@ pub(crate) fn draw_details(
 ) {
     let box_id = ElementId::root("details").child(detail_box.key);
     let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
-    let value_columns = HALF_PAGE_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
+    let value_columns = PANEL_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
     let mut row_step = first_step;
     for row in &detail_box.rows {
         let row_id = row.key.id(&box_id);
@@ -199,7 +197,7 @@ pub(crate) fn draw_details(
         if let Some(value) = row.value {
             let value_placement = Placement::EndAt {
                 column: first_column
-                    .saturating_add(HALF_PAGE_COLUMNS)
+                    .saturating_add(PANEL_COLUMNS)
                     .saturating_sub(PADDING_COLUMNS),
             };
             draw_text(
@@ -265,12 +263,12 @@ pub(crate) fn draw_party(
     let body_step = first_step.saturating_add(ROW_STEPS);
     let centered = Placement::CenteredIn {
         first_column,
-        columns: HALF_PAGE_COLUMNS,
+        columns: PANEL_COLUMNS,
     };
     draw_cell(
         canvas,
         heading_id.child("cell"),
-        Area::new(first_column, HALF_PAGE_COLUMNS, first_step, ROW_STEPS),
+        Area::new(first_column, PANEL_COLUMNS, first_step, ROW_STEPS),
         CellKind::Label,
     );
     draw_text(
@@ -284,7 +282,7 @@ pub(crate) fn draw_party(
     draw_cell(
         canvas,
         party_id.child("body").child("cell"),
-        Area::new(first_column, HALF_PAGE_COLUMNS, body_step, PARTY_BODY_STEPS),
+        Area::new(first_column, PANEL_COLUMNS, body_step, PARTY_BODY_STEPS),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
@@ -309,9 +307,17 @@ pub(crate) struct TotalRow<'value> {
     pub(crate) emphasised: bool,
 }
 
-pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow<'_>]) {
-    let label_columns = TOTAL_VALUE_FIRST_COLUMN.saturating_sub(TOTAL_LABEL_FIRST_COLUMN);
-    let value_columns = PAGE_COLUMNS.saturating_sub(TOTAL_VALUE_FIRST_COLUMN);
+fn total_value_first_column(page: Page) -> u16 {
+    page.columns.saturating_sub(TOTAL_VALUE_COLUMNS)
+}
+
+fn total_label_first_column(page: Page) -> u16 {
+    total_value_first_column(page).saturating_sub(TOTAL_LABEL_COLUMNS)
+}
+
+pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows: &[TotalRow<'_>]) {
+    let label_first_column = total_label_first_column(page);
+    let value_first_column = total_value_first_column(page);
     let mut row_step = first_step;
     for row in rows {
         let (label_kind, value_kind, value_weight) = if row.emphasised {
@@ -326,20 +332,20 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
         draw_cell(
             canvas,
             label_id.child("cell"),
-            Area::new(TOTAL_LABEL_FIRST_COLUMN, label_columns, row_step, ROW_STEPS),
+            Area::new(label_first_column, TOTAL_LABEL_COLUMNS, row_step, ROW_STEPS),
             label_kind,
         );
         draw_cell(
             canvas,
             value_id.child("cell"),
-            Area::new(TOTAL_VALUE_FIRST_COLUMN, value_columns, row_step, ROW_STEPS),
+            Area::new(value_first_column, TOTAL_VALUE_COLUMNS, row_step, ROW_STEPS),
             value_kind,
         );
         let label_placement = Placement::EndAt {
-            column: TOTAL_VALUE_FIRST_COLUMN.saturating_sub(PADDING_COLUMNS),
+            column: value_first_column.saturating_sub(PADDING_COLUMNS),
         };
         let value_placement = Placement::EndAt {
-            column: PAGE_COLUMNS.saturating_sub(PADDING_COLUMNS),
+            column: page.columns.saturating_sub(PADDING_COLUMNS),
         };
         draw_text(
             canvas,
@@ -361,8 +367,9 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
     }
 }
 
-pub(crate) fn draw_comments(canvas: &mut Canvas, first_step: u16, comments: &Comments) {
-    let area = Area::new(0, COMMENTS_COLUMNS, first_step, COMMENTS_STEPS);
+pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, comments: &Comments) {
+    let columns = total_label_first_column(page).saturating_sub(COMMENTS_TOTALS_GAP_COLUMNS);
+    let area = Area::new(0, columns, first_step, COMMENTS_STEPS);
     let comments_id = ElementId::root("comments");
     draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
     let placement = Placement::StartAt {
@@ -382,15 +389,20 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, first_step: u16, comments: &Com
     }
 }
 
-pub(crate) fn draw_page_number(canvas: &mut Canvas, page_number: usize, page_count: usize) {
+pub(crate) fn draw_page_number(
+    canvas: &mut Canvas,
+    page: Page,
+    page_number: usize,
+    page_count: usize,
+) {
     canvas.text(
         ElementId::root("footer").child("page_number"),
         &format!("PAGE {page_number} OF {page_count}"),
         Placement::CenteredIn {
             first_column: 0,
-            columns: PAGE_COLUMNS,
+            columns: page.columns,
         },
-        PAGE_NUMBER_STEP,
+        page.footer_step,
         MUTED_BODY,
     );
 }

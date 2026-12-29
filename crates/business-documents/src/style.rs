@@ -5,9 +5,6 @@ pub(crate) const TITLE_SIZE_MM: f32 = 9.0;
 pub(crate) const PADDING_COLUMNS: u16 = 2;
 pub(crate) const ROW_STEPS: u16 = 3;
 pub(crate) const BASELINE_OFFSET_STEPS: u16 = 2;
-pub(crate) const PAGE_COLUMNS: u16 = 100;
-pub(crate) const HALF_PAGE_COLUMNS: u16 = 48;
-pub(crate) const RIGHT_HALF_FIRST_COLUMN: u16 = 52;
 
 const LABEL_FILL: Shade = Shade(240);
 const EMPHASIS_FILL: Shade = Shade(220);

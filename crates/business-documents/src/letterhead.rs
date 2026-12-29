@@ -1,7 +1,8 @@
 use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawImage, Weight};
 
+use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
-use crate::style::{PAGE_COLUMNS, TITLE, draw_text};
+use crate::style::{TITLE, draw_text};
 
 pub(crate) const LETTERHEAD_STEPS: u16 = 12;
 const LOGO_AREA: Area = Area::new(0, 12, 0, 10);
@@ -63,7 +64,7 @@ impl Letterhead {
         &self.logo
     }
 
-    pub(crate) fn draw(&self, canvas: &mut Canvas, logo: &Image, title: &str) {
+    pub(crate) fn draw(&self, canvas: &mut Canvas, page: Page, logo: &Image, title: &str) {
         let letterhead_id = ElementId::root("letterhead");
         canvas.image(letterhead_id.child("logo"), logo, LOGO_AREA);
         let company = Placement::StartAt {
@@ -93,7 +94,7 @@ impl Letterhead {
             ElementId::root("document").child("title"),
             title,
             Placement::EndAt {
-                column: PAGE_COLUMNS,
+                column: page.columns,
             },
             TITLE_BASELINE_STEP,
             TITLE,

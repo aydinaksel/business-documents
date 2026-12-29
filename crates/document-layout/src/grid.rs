@@ -18,6 +18,15 @@ impl Grid {
         step_height_mm: 2.25,
     };
 
+    pub const A4_LANDSCAPE: Self = Self {
+        page_width_mm: 297.0,
+        page_height_mm: 210.0,
+        origin_x_mm: 15.0,
+        origin_y_mm: 12.0,
+        column_width_mm: 1.8,
+        step_height_mm: 2.25,
+    };
+
     #[must_use]
     pub fn x_mm(&self, column: u16) -> f32 {
         self.origin_x_mm + f32::from(column) * self.column_width_mm

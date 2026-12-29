@@ -55,7 +55,7 @@ pub(crate) trait TableLine {
 
 pub(crate) fn draw_table<Line: TableLine>(
     canvas: &mut Canvas,
-    plan: PagePlan,
+    plan: &PagePlan,
     first_line_position: usize,
     lines: &[Line],
 ) {

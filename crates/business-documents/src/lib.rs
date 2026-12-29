@@ -2,6 +2,7 @@
 mod designs;
 mod formatting;
 mod letterhead;
+mod page;
 mod page_plan;
 mod pagination;
 mod priced_items;

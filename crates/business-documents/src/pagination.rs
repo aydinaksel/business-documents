@@ -1,7 +1,10 @@
 use crate::page_plan::PagePlan;
 use crate::table::TableLine;
 
-pub(crate) fn paginate<Line: TableLine>(lines: &[Line], plan: PagePlan) -> Vec<&[Line]> {
+pub(crate) fn paginate<'lines, Line: TableLine>(
+    lines: &'lines [Line],
+    plan: &PagePlan,
+) -> Vec<&'lines [Line]> {
     let heights: Vec<u16> = lines.iter().map(TableLine::steps).collect();
     split_into_pages(
         &heights,

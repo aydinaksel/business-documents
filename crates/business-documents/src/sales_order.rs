@@ -2,11 +2,12 @@ use chrono::NaiveDate;
 use document_layout::LayoutProblem;
 
 use crate::letterhead::Letterhead;
+use crate::page::Page;
 use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
 use crate::problem::{
     DocumentProblem, parse_date, parse_line, parse_optional_line, parse_optional_paragraph,
 };
-use crate::renderer::{Closing, Description, PartyBox};
+use crate::renderer::{Closing, Description, Panel, PartyBox};
 use crate::sections::{
     Comments, DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party,
     PartyRecord, RowKey, parse_extra_details, rows_with_extras,
@@ -89,56 +90,67 @@ impl SalesOrder {
 
     pub(crate) fn description(&self) -> Description<'_, PricedLine> {
         Description {
+            page: Page::A4_PORTRAIT,
             title: TITLE,
             number: self.order_number.as_str(),
-            left_details: DetailBox {
-                key: "references",
-                rows: rows_with_extras::<REFERENCE_ROWS>(
-                    [
-                        DetailRow::optional(
-                            "purchase_order_number",
-                            "PURCHASE ORDER NO.",
-                            self.purchase_order_number.as_ref(),
+            header: vec![
+                vec![
+                    Panel::Details(DetailBox {
+                        key: "references",
+                        rows: rows_with_extras::<REFERENCE_ROWS>(
+                            [
+                                DetailRow::optional(
+                                    "purchase_order_number",
+                                    "PURCHASE ORDER NO.",
+                                    self.purchase_order_number.as_ref(),
+                                ),
+                                DetailRow::optional(
+                                    "salesperson",
+                                    "SALESPERSON",
+                                    self.salesperson.as_ref(),
+                                ),
+                                DetailRow::optional(
+                                    "payment_terms",
+                                    "PAYMENT TERMS",
+                                    self.payment_terms.as_ref(),
+                                ),
+                            ],
+                            &self.extra_details,
                         ),
-                        DetailRow::optional(
-                            "salesperson",
-                            "SALESPERSON",
-                            self.salesperson.as_ref(),
-                        ),
-                        DetailRow::optional(
-                            "payment_terms",
-                            "PAYMENT TERMS",
-                            self.payment_terms.as_ref(),
-                        ),
-                    ],
-                    &self.extra_details,
-                ),
-            },
-            right_details: DetailBox {
-                key: "document",
-                rows: vec![
-                    DetailRow::given("order_number", "SALES ORDER NO.", &self.order_number),
-                    DetailRow::given("customer_number", "CUSTOMER NO.", &self.customer_number),
-                    DetailRow::given("order_date", "ORDER DATE", &self.order_date),
-                    DetailRow::given("delivery_date", "DELIVERY DATE", &self.delivery_date),
-                    DetailRow {
-                        key: RowKey::Named("currency"),
-                        label: "CURRENCY",
-                        value: Some(self.items.currency()),
-                    },
-                    DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
+                    }),
+                    Panel::Details(DetailBox {
+                        key: "document",
+                        rows: vec![
+                            DetailRow::given("order_number", "SALES ORDER NO.", &self.order_number),
+                            DetailRow::given(
+                                "customer_number",
+                                "CUSTOMER NO.",
+                                &self.customer_number,
+                            ),
+                            DetailRow::given("order_date", "ORDER DATE", &self.order_date),
+                            DetailRow::given("delivery_date", "DELIVERY DATE", &self.delivery_date),
+                            DetailRow {
+                                key: RowKey::Named("currency"),
+                                label: "CURRENCY",
+                                value: Some(self.items.currency()),
+                            },
+                            DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
+                        ],
+                    }),
                 ],
-            },
-            left_party: PartyBox {
-                key: "bill_to",
-                heading: "BILL TO",
-                party: Some(&self.bill_to),
-            },
-            right_party: PartyBox {
-                key: "ship_to",
-                heading: "SHIP TO",
-                party: self.ship_to.as_ref(),
-            },
+                vec![
+                    Panel::Party(PartyBox {
+                        key: "bill_to",
+                        heading: "BILL TO",
+                        party: Some(&self.bill_to),
+                    }),
+                    Panel::Party(PartyBox {
+                        key: "ship_to",
+                        heading: "SHIP TO",
+                        party: self.ship_to.as_ref(),
+                    }),
+                ],
+            ],
             lines: self.items.lines(),
             closing: Closing {
                 comments: self.comments.as_ref(),
