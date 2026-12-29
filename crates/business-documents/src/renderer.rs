@@ -103,7 +103,13 @@ impl<Line: TableLine> Description<'_, Line> {
             let mut canvas = builder.blank_page();
             letterhead.draw(&mut canvas, self.page, &logo, self.title);
             self.draw_header(&mut canvas, &plan);
-            draw_table(&mut canvas, &plan, first_line_position, page_lines);
+            draw_table(
+                &mut canvas,
+                self.page,
+                &plan,
+                first_line_position,
+                page_lines,
+            );
             first_line_position = first_line_position.saturating_add(page_lines.len());
             let page_number = page_index.saturating_add(1);
             if page_number == page_count {

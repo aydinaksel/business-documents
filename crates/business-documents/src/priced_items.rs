@@ -6,7 +6,7 @@ use crate::formatting::QUANTITY_DECIMAL_PLACES;
 use crate::problem::{DocumentProblem, Reason, parse_line, parse_optional_line};
 use crate::sections::{FIGURE_CHARACTERS, Figure, TotalRow, parse_figure};
 use crate::style::{CellKind, draw_cell, draw_text};
-use crate::table::{Alignment, Column, TableLine};
+use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
 
 pub(crate) const MINIMUM_ROW_STEPS: u16 = 5;
 const DESCRIPTION_LINE_STEPS: u16 = 2;
@@ -20,43 +20,37 @@ const UNIT_CHARACTERS: usize = 5;
 
 const ITEM_CODE: Column = Column {
     key: "item_code",
-    first_column: 0,
-    columns: 11,
+    width: Width::Fixed(11),
     heading: "SKU",
     alignment: Alignment::Centered,
 };
 const DESCRIPTION: Column = Column {
     key: "description",
-    first_column: 11,
-    columns: 41,
+    width: Width::Fill,
     heading: "DESCRIPTION",
     alignment: Alignment::Start,
 };
 const QUANTITY: Column = Column {
     key: "quantity",
-    first_column: 52,
-    columns: 12,
+    width: Width::Fixed(12),
     heading: "QUANTITY",
     alignment: Alignment::End,
 };
 const UNIT: Column = Column {
     key: "unit_of_measure",
-    first_column: 64,
-    columns: 8,
+    width: Width::Fixed(8),
     heading: "UNIT",
     alignment: Alignment::Start,
 };
 const UNIT_PRICE: Column = Column {
     key: "unit_price",
-    first_column: 72,
-    columns: 14,
+    width: Width::Fixed(14),
     heading: "UNIT PRICE",
     alignment: Alignment::End,
 };
 const LINE_TOTAL: Column = Column {
     key: "line_total",
-    first_column: 86,
-    columns: 14,
+    width: Width::Fixed(14),
     heading: "TOTAL",
     alignment: Alignment::End,
 };
@@ -131,31 +125,48 @@ impl TableLine for PricedLine {
         row_steps(self.description.line_count())
     }
 
-    fn draw(&self, canvas: &mut Canvas, row_id: &ElementId, first_step: u16) {
+    fn draw(
+        &self,
+        canvas: &mut Canvas,
+        row_id: &ElementId,
+        columns: &[PlacedColumn],
+        first_step: u16,
+    ) {
+        let [
+            item_code,
+            description,
+            quantity,
+            unit,
+            unit_price,
+            line_total,
+        ] = columns
+        else {
+            return;
+        };
         let steps = self.steps();
-        for column in Self::COLUMNS {
+        for placed in columns {
             draw_cell(
                 canvas,
-                row_id.child(column.key).child("cell"),
-                column.area(first_step, steps),
+                row_id.child(placed.column.key).child("cell"),
+                placed.area(first_step, steps),
                 CellKind::Value,
             );
         }
         let middle_baseline_step = first_step.saturating_add(steps.saturating_add(1) / 2);
         let single_line_cells = [
-            (ITEM_CODE, Some(self.item_code.as_str())),
-            (QUANTITY, Some(self.quantity.as_str())),
-            (UNIT, self.unit_of_measure.as_ref().map(LineText::as_str)),
-            (UNIT_PRICE, Some(self.unit_price.as_str())),
-            (LINE_TOTAL, Some(self.line_total.as_str())),
+            (item_code, Some(self.item_code.as_str())),
+            (quantity, Some(self.quantity.as_str())),
+            (unit, self.unit_of_measure.as_ref().map(LineText::as_str)),
+            (unit_price, Some(self.unit_price.as_str())),
+            (line_total, Some(self.line_total.as_str())),
         ];
-        for (column, text) in single_line_cells {
+        for (placed, text) in single_line_cells {
             let Some(text) = text else { continue };
             draw_text(
                 canvas,
-                row_id.child(column.key).child("text"),
+                row_id.child(placed.column.key).child("text"),
                 text,
-                column.placement(),
+                placed.placement(),
                 middle_baseline_step,
                 Weight::Regular,
             );
@@ -164,13 +175,13 @@ impl TableLine for PricedLine {
             .unwrap_or(u16::MAX)
             .saturating_sub(1);
         let mut baseline_step = middle_baseline_step.saturating_sub(extra_description_steps);
-        let description_id = row_id.child(DESCRIPTION.key).child("line");
+        let description_id = row_id.child(description.column.key).child("line");
         for (position, line) in self.description.lines().iter().enumerate() {
             draw_text(
                 canvas,
                 description_id.index(position),
                 line,
-                DESCRIPTION.placement(),
+                description.placement(),
                 baseline_step,
                 Weight::Regular,
             );
@@ -278,5 +289,28 @@ impl PricedItems {
                 emphasised: true,
             },
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DESCRIPTION_LINE_CHARACTERS, PricedLine};
+    use crate::page::Page;
+    use crate::style::PADDING_COLUMNS;
+    use crate::table::{TableLine, place_columns};
+
+    #[test]
+    fn priced_columns_span_the_page_and_the_description_fits_its_column() {
+        for page in [Page::A4_PORTRAIT, Page::A4_LANDSCAPE] {
+            let columns = place_columns(PricedLine::COLUMNS, page.columns);
+            let spanned: u16 = columns.iter().map(|placed| placed.columns()).sum();
+            assert_eq!(spanned, page.columns);
+            let description = columns
+                .iter()
+                .find(|placed| placed.column.key == "description")
+                .unwrap();
+            let description_characters = usize::from(description.columns() - 2 * PADDING_COLUMNS);
+            assert!(description_characters >= DESCRIPTION_LINE_CHARACTERS);
+        }
     }
 }
