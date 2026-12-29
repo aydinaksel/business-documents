@@ -1,13 +1,16 @@
 mod canvas;
 mod document;
+mod element_id;
 mod fonts;
 mod grid;
+mod svg;
 mod text;
 
 use std::fmt;
 
 pub use canvas::{Canvas, CellStyle, Image, Placement, Shade, TextStyle, text_width_mm};
 pub use document::DocumentBuilder;
+pub use element_id::ElementId;
 pub use fonts::{CHARACTER_ADVANCE_FRACTION, Weight, font_draws};
 pub use grid::{Area, Grid};
 pub use printpdf::RawImage;

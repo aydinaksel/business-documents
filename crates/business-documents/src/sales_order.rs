@@ -8,8 +8,8 @@ use crate::problem::{
 };
 use crate::renderer::{Closing, Description, PartyBox};
 use crate::sections::{
-    Comments, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party, PartyRecord,
-    parse_extra_details, rows_with_extras,
+    Comments, DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party,
+    PartyRecord, RowKey, parse_extra_details, rows_with_extras,
 };
 
 const TITLE: &str = "SALES ORDER";
@@ -87,34 +87,55 @@ impl SalesOrder {
         self.description().render(letterhead)
     }
 
-    fn description(&self) -> Description<'_, PricedLine> {
+    pub(crate) fn description(&self) -> Description<'_, PricedLine> {
         Description {
             title: TITLE,
             number: self.order_number.as_str(),
-            left_details: rows_with_extras::<REFERENCE_ROWS>(
-                [
-                    DetailRow::optional("PURCHASE ORDER NO.", self.purchase_order_number.as_ref()),
-                    DetailRow::optional("SALESPERSON", self.salesperson.as_ref()),
-                    DetailRow::optional("PAYMENT TERMS", self.payment_terms.as_ref()),
+            left_details: DetailBox {
+                key: "references",
+                rows: rows_with_extras::<REFERENCE_ROWS>(
+                    [
+                        DetailRow::optional(
+                            "purchase_order_number",
+                            "PURCHASE ORDER NO.",
+                            self.purchase_order_number.as_ref(),
+                        ),
+                        DetailRow::optional(
+                            "salesperson",
+                            "SALESPERSON",
+                            self.salesperson.as_ref(),
+                        ),
+                        DetailRow::optional(
+                            "payment_terms",
+                            "PAYMENT TERMS",
+                            self.payment_terms.as_ref(),
+                        ),
+                    ],
+                    &self.extra_details,
+                ),
+            },
+            right_details: DetailBox {
+                key: "document",
+                rows: vec![
+                    DetailRow::given("order_number", "SALES ORDER NO.", &self.order_number),
+                    DetailRow::given("customer_number", "CUSTOMER NO.", &self.customer_number),
+                    DetailRow::given("order_date", "ORDER DATE", &self.order_date),
+                    DetailRow::given("delivery_date", "DELIVERY DATE", &self.delivery_date),
+                    DetailRow {
+                        key: RowKey::Named("currency"),
+                        label: "CURRENCY",
+                        value: Some(self.items.currency()),
+                    },
+                    DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
                 ],
-                &self.extra_details,
-            ),
-            right_details: vec![
-                DetailRow::given("SALES ORDER NO.", &self.order_number),
-                DetailRow::given("CUSTOMER NO.", &self.customer_number),
-                DetailRow::given("ORDER DATE", &self.order_date),
-                DetailRow::given("DELIVERY DATE", &self.delivery_date),
-                DetailRow {
-                    label: "CURRENCY",
-                    value: Some(self.items.currency()),
-                },
-                DetailRow::optional("BUYER", self.buyer.as_ref()),
-            ],
+            },
             left_party: PartyBox {
+                key: "bill_to",
                 heading: "BILL TO",
                 party: Some(&self.bill_to),
             },
             right_party: PartyBox {
+                key: "ship_to",
                 heading: "SHIP TO",
                 party: self.ship_to.as_ref(),
             },

@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod designs;
 mod formatting;
 mod letterhead;
 mod page_plan;

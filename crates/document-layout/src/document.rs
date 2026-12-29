@@ -4,13 +4,13 @@ use crate::LayoutProblem;
 use crate::canvas::{Canvas, Image, UsedCharacters};
 use crate::fonts::Fonts;
 use crate::grid::Grid;
+use crate::svg::svg_page;
 
 pub struct DocumentBuilder {
     document: PdfDocument,
     fonts: Fonts,
     grid: Grid,
-    pages: Vec<PdfPage>,
-    used_characters: UsedCharacters,
+    pages: Vec<Canvas>,
 }
 
 impl DocumentBuilder {
@@ -21,7 +21,6 @@ impl DocumentBuilder {
             fonts: Fonts::new(),
             grid,
             pages: Vec::new(),
-            used_characters: UsedCharacters::new(),
         }
     }
 
@@ -42,30 +41,45 @@ impl DocumentBuilder {
 
     #[must_use]
     pub fn blank_page(&self) -> Canvas {
-        Canvas::new(self.grid, self.fonts.clone())
+        Canvas::new(self.grid)
     }
 
     pub fn push_page(&mut self, canvas: Canvas) {
-        let (operations, used_characters) = canvas.into_parts();
-        for (weight, characters) in used_characters {
-            self.used_characters
-                .entry(weight)
-                .or_default()
-                .extend(characters);
-        }
-        self.pages.push(PdfPage::new(
-            Mm(self.grid.page_width_mm),
-            Mm(self.grid.page_height_mm),
-            operations,
-        ));
+        self.pages.push(canvas);
+    }
+
+    #[must_use]
+    pub fn pages(&self) -> &[Canvas] {
+        &self.pages
+    }
+
+    #[must_use]
+    pub fn svg_pages(&self) -> Vec<String> {
+        self.pages.iter().map(svg_page).collect()
     }
 
     pub fn finish(mut self) -> Result<Vec<u8>, LayoutProblem> {
+        let mut used_characters = UsedCharacters::new();
+        let mut pdf_pages = Vec::with_capacity(self.pages.len());
+        for canvas in &self.pages {
+            let (operations, page_characters) = canvas.pdf_operations(&self.fonts);
+            for (weight, characters) in page_characters {
+                used_characters
+                    .entry(weight)
+                    .or_default()
+                    .extend(characters);
+            }
+            pdf_pages.push(PdfPage::new(
+                Mm(self.grid.page_width_mm),
+                Mm(self.grid.page_height_mm),
+                operations,
+            ));
+        }
         self.fonts
-            .embed_subsets(&mut self.document, &self.used_characters)?;
+            .embed_subsets(&mut self.document, &used_characters)?;
         Ok(self
             .document
-            .with_pages(self.pages)
+            .with_pages(pdf_pages)
             .save(&PdfSaveOptions::default(), &mut Vec::new()))
     }
 }

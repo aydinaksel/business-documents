@@ -1,4 +1,4 @@
-use document_layout::{Area, Canvas, LineText, Placement, Weight, WrappedText};
+use document_layout::{Area, Canvas, ElementId, LineText, Placement, Weight, WrappedText};
 use rust_decimal::Decimal;
 
 use crate::formatting::format_figure;
@@ -61,8 +61,9 @@ pub(crate) struct DetailField {
 }
 
 impl DetailField {
-    fn row(&self) -> DetailRow<'_> {
+    fn row(&self, position: usize) -> DetailRow<'_> {
         DetailRow {
+            key: RowKey::Extra(position),
             label: self.label.as_str(),
             value: Some(self.value.as_str()),
         }
@@ -100,49 +101,87 @@ pub(crate) fn rows_with_extras<'value, const FIXED_ROWS: usize>(
 ) -> Vec<DetailRow<'value>> {
     fixed
         .into_iter()
-        .chain(extras.iter().map(DetailField::row))
+        .chain(
+            extras
+                .iter()
+                .enumerate()
+                .map(|(position, extra)| extra.row(position)),
+        )
         .collect()
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum RowKey {
+    Named(&'static str),
+    Extra(usize),
+}
+
+impl RowKey {
+    fn id(self, parent: &ElementId) -> ElementId {
+        match self {
+            Self::Named(name) => parent.child(name),
+            Self::Extra(position) => parent.child("extra").index(position),
+        }
+    }
+}
+
 pub(crate) struct DetailRow<'value> {
+    pub(crate) key: RowKey,
     pub(crate) label: &'value str,
     pub(crate) value: Option<&'value str>,
 }
 
 impl<'value> DetailRow<'value> {
-    pub(crate) fn given(label: &'value str, value: &'value DetailValue) -> Self {
+    pub(crate) fn given(key: &'static str, label: &'value str, value: &'value DetailValue) -> Self {
         Self {
+            key: RowKey::Named(key),
             label,
             value: Some(value.as_str()),
         }
     }
 
-    pub(crate) fn optional(label: &'value str, value: Option<&'value DetailValue>) -> Self {
+    pub(crate) fn optional(
+        key: &'static str,
+        label: &'value str,
+        value: Option<&'value DetailValue>,
+    ) -> Self {
         Self {
+            key: RowKey::Named(key),
             label,
             value: value.map(LineText::as_str),
         }
     }
 }
 
+pub(crate) struct DetailBox<'value> {
+    pub(crate) key: &'static str,
+    pub(crate) rows: Vec<DetailRow<'value>>,
+}
+
 pub(crate) fn draw_details(
     canvas: &mut Canvas,
     first_column: u16,
     first_step: u16,
-    rows: &[DetailRow<'_>],
+    detail_box: &DetailBox<'_>,
 ) {
+    let box_id = ElementId::root("details").child(detail_box.key);
     let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
     let value_columns = HALF_PAGE_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
     let mut row_step = first_step;
-    for row in rows {
+    for row in &detail_box.rows {
+        let row_id = row.key.id(&box_id);
+        let label_id = row_id.child("label");
+        let value_id = row_id.child("value");
         let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
         draw_cell(
             canvas,
+            label_id.child("cell"),
             Area::new(first_column, DETAIL_LABEL_COLUMNS, row_step, ROW_STEPS),
             CellKind::Label,
         );
         draw_cell(
             canvas,
+            value_id.child("cell"),
             Area::new(value_first_column, value_columns, row_step, ROW_STEPS),
             CellKind::Value,
         );
@@ -151,6 +190,7 @@ pub(crate) fn draw_details(
         };
         draw_text(
             canvas,
+            label_id.child("text"),
             row.label,
             label_placement,
             baseline_step,
@@ -164,6 +204,7 @@ pub(crate) fn draw_details(
             };
             draw_text(
                 canvas,
+                value_id.child("text"),
                 value,
                 value_placement,
                 baseline_step,
@@ -215,9 +256,12 @@ pub(crate) fn draw_party(
     canvas: &mut Canvas,
     first_column: u16,
     first_step: u16,
+    key: &'static str,
     heading: &str,
     party: Option<&Party>,
 ) {
+    let party_id = ElementId::root("parties").child(key);
+    let heading_id = party_id.child("heading");
     let body_step = first_step.saturating_add(ROW_STEPS);
     let centered = Placement::CenteredIn {
         first_column,
@@ -225,11 +269,13 @@ pub(crate) fn draw_party(
     };
     draw_cell(
         canvas,
+        heading_id.child("cell"),
         Area::new(first_column, HALF_PAGE_COLUMNS, first_step, ROW_STEPS),
         CellKind::Label,
     );
     draw_text(
         canvas,
+        heading_id.child("text"),
         heading,
         centered,
         first_step.saturating_add(BASELINE_OFFSET_STEPS),
@@ -237,15 +283,17 @@ pub(crate) fn draw_party(
     );
     draw_cell(
         canvas,
+        party_id.child("body").child("cell"),
         Area::new(first_column, HALF_PAGE_COLUMNS, body_step, PARTY_BODY_STEPS),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
     let mut baseline_step = body_step;
-    for line in lines {
+    for (position, line) in lines.iter().enumerate() {
         baseline_step = baseline_step.saturating_add(PARTY_LINE_STEPS);
         draw_text(
             canvas,
+            party_id.child("line").index(position),
             line.as_str(),
             centered,
             baseline_step,
@@ -255,6 +303,7 @@ pub(crate) fn draw_party(
 }
 
 pub(crate) struct TotalRow<'value> {
+    pub(crate) key: &'static str,
     pub(crate) label: &'value str,
     pub(crate) value: &'value Figure,
     pub(crate) emphasised: bool,
@@ -270,14 +319,19 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
         } else {
             (CellKind::Label, CellKind::Value, Weight::Regular)
         };
+        let row_id = ElementId::root("totals").child(row.key);
+        let label_id = row_id.child("label");
+        let value_id = row_id.child("value");
         let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
         draw_cell(
             canvas,
+            label_id.child("cell"),
             Area::new(TOTAL_LABEL_FIRST_COLUMN, label_columns, row_step, ROW_STEPS),
             label_kind,
         );
         draw_cell(
             canvas,
+            value_id.child("cell"),
             Area::new(TOTAL_VALUE_FIRST_COLUMN, value_columns, row_step, ROW_STEPS),
             value_kind,
         );
@@ -289,6 +343,7 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
         };
         draw_text(
             canvas,
+            label_id.child("text"),
             row.label,
             label_placement,
             baseline_step,
@@ -296,6 +351,7 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
         );
         draw_text(
             canvas,
+            value_id.child("text"),
             row.value.as_str(),
             value_placement,
             baseline_step,
@@ -307,19 +363,28 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, first_step: u16, rows: &[TotalRow
 
 pub(crate) fn draw_comments(canvas: &mut Canvas, first_step: u16, comments: &Comments) {
     let area = Area::new(0, COMMENTS_COLUMNS, first_step, COMMENTS_STEPS);
-    draw_cell(canvas, area, CellKind::Frame);
+    let comments_id = ElementId::root("comments");
+    draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
     let placement = Placement::StartAt {
         column: area.first_column.saturating_add(PADDING_COLUMNS),
     };
     let mut baseline_step = area.first_step.saturating_add(1);
-    for line in comments.lines() {
+    for (position, line) in comments.lines().iter().enumerate() {
         baseline_step = baseline_step.saturating_add(COMMENT_LINE_STEPS);
-        draw_text(canvas, line, placement, baseline_step, Weight::Regular);
+        draw_text(
+            canvas,
+            comments_id.child("line").index(position),
+            line,
+            placement,
+            baseline_step,
+            Weight::Regular,
+        );
     }
 }
 
 pub(crate) fn draw_page_number(canvas: &mut Canvas, page_number: usize, page_count: usize) {
     canvas.text(
+        ElementId::root("footer").child("page_number"),
         &format!("PAGE {page_number} OF {page_count}"),
         Placement::CenteredIn {
             first_column: 0,

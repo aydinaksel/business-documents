@@ -1,4 +1,4 @@
-use document_layout::{Area, Canvas, Placement, Weight};
+use document_layout::{Area, Canvas, ElementId, Placement, Weight};
 
 use crate::page_plan::PagePlan;
 use crate::style::{
@@ -14,6 +14,7 @@ pub(crate) enum Alignment {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Column {
+    pub(crate) key: &'static str,
     pub(crate) first_column: u16,
     pub(crate) columns: u16,
     pub(crate) heading: &'static str,
@@ -49,19 +50,29 @@ pub(crate) trait TableLine {
 
     fn steps(&self) -> u16;
 
-    fn draw(&self, canvas: &mut Canvas, first_step: u16);
+    fn draw(&self, canvas: &mut Canvas, row_id: &ElementId, first_step: u16);
 }
 
-pub(crate) fn draw_table<Line: TableLine>(canvas: &mut Canvas, plan: PagePlan, lines: &[Line]) {
+pub(crate) fn draw_table<Line: TableLine>(
+    canvas: &mut Canvas,
+    plan: PagePlan,
+    first_line_position: usize,
+    lines: &[Line],
+) {
+    let items_id = ElementId::root("items");
+    let header_id = items_id.child("header");
     let header_baseline_step = plan.table_step.saturating_add(BASELINE_OFFSET_STEPS);
     for column in Line::COLUMNS {
+        let column_id = header_id.child(column.key);
         draw_cell(
             canvas,
+            column_id.child("cell"),
             column.area(plan.table_step, ROW_STEPS),
             CellKind::Label,
         );
         draw_text(
             canvas,
+            column_id.child("text"),
             column.heading,
             column.placement(),
             header_baseline_step,
@@ -69,8 +80,11 @@ pub(crate) fn draw_table<Line: TableLine>(canvas: &mut Canvas, plan: PagePlan, l
         );
     }
     let mut row_step = plan.first_row_step();
-    for line in lines {
-        line.draw(canvas, row_step);
+    for (offset, line) in lines.iter().enumerate() {
+        let row_id = items_id
+            .child("row")
+            .index(first_line_position.saturating_add(offset));
+        line.draw(canvas, &row_id, row_step);
         row_step = row_step.saturating_add(line.steps());
     }
 }

@@ -1,4 +1,4 @@
-use document_layout::{Area, Canvas, Image, LineText, Placement, RawImage, Weight};
+use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawImage, Weight};
 
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{PAGE_COLUMNS, TITLE, draw_text};
@@ -64,22 +64,25 @@ impl Letterhead {
     }
 
     pub(crate) fn draw(&self, canvas: &mut Canvas, logo: &Image, title: &str) {
-        canvas.image(logo, LOGO_AREA);
+        let letterhead_id = ElementId::root("letterhead");
+        canvas.image(letterhead_id.child("logo"), logo, LOGO_AREA);
         let company = Placement::StartAt {
             column: COMPANY_COLUMN,
         };
         draw_text(
             canvas,
+            letterhead_id.child("company_name"),
             self.company_name.as_str(),
             company,
             COMPANY_NAME_BASELINE_STEP,
             Weight::Bold,
         );
         let mut baseline_step = COMPANY_NAME_BASELINE_STEP;
-        for line in &self.contact_lines {
+        for (position, line) in self.contact_lines.iter().enumerate() {
             baseline_step = baseline_step.saturating_add(CONTACT_LINE_STEPS);
             draw_text(
                 canvas,
+                letterhead_id.child("contact").index(position),
                 line.as_str(),
                 company,
                 baseline_step,
@@ -87,6 +90,7 @@ impl Letterhead {
             );
         }
         canvas.text(
+            ElementId::root("document").child("title"),
             title,
             Placement::EndAt {
                 column: PAGE_COLUMNS,

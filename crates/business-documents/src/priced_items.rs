@@ -1,4 +1,4 @@
-use document_layout::{Canvas, LineText, Weight, WrappedText};
+use document_layout::{Canvas, ElementId, LineText, Weight, WrappedText};
 use rust_decimal::Decimal;
 use standard_values::CurrencyCode;
 
@@ -19,36 +19,42 @@ const QUANTITY_CHARACTERS: usize = 10;
 const UNIT_CHARACTERS: usize = 5;
 
 const ITEM_CODE: Column = Column {
+    key: "item_code",
     first_column: 0,
     columns: 11,
     heading: "SKU",
     alignment: Alignment::Centered,
 };
 const DESCRIPTION: Column = Column {
+    key: "description",
     first_column: 11,
     columns: 41,
     heading: "DESCRIPTION",
     alignment: Alignment::Start,
 };
 const QUANTITY: Column = Column {
+    key: "quantity",
     first_column: 52,
     columns: 12,
     heading: "QUANTITY",
     alignment: Alignment::End,
 };
 const UNIT: Column = Column {
+    key: "unit_of_measure",
     first_column: 64,
     columns: 8,
     heading: "UNIT",
     alignment: Alignment::Start,
 };
 const UNIT_PRICE: Column = Column {
+    key: "unit_price",
     first_column: 72,
     columns: 14,
     heading: "UNIT PRICE",
     alignment: Alignment::End,
 };
 const LINE_TOTAL: Column = Column {
+    key: "line_total",
     first_column: 86,
     columns: 14,
     heading: "TOTAL",
@@ -125,10 +131,15 @@ impl TableLine for PricedLine {
         row_steps(self.description.line_count())
     }
 
-    fn draw(&self, canvas: &mut Canvas, first_step: u16) {
+    fn draw(&self, canvas: &mut Canvas, row_id: &ElementId, first_step: u16) {
         let steps = self.steps();
         for column in Self::COLUMNS {
-            draw_cell(canvas, column.area(first_step, steps), CellKind::Value);
+            draw_cell(
+                canvas,
+                row_id.child(column.key).child("cell"),
+                column.area(first_step, steps),
+                CellKind::Value,
+            );
         }
         let middle_baseline_step = first_step.saturating_add(steps.saturating_add(1) / 2);
         let single_line_cells = [
@@ -142,6 +153,7 @@ impl TableLine for PricedLine {
             let Some(text) = text else { continue };
             draw_text(
                 canvas,
+                row_id.child(column.key).child("text"),
                 text,
                 column.placement(),
                 middle_baseline_step,
@@ -152,9 +164,11 @@ impl TableLine for PricedLine {
             .unwrap_or(u16::MAX)
             .saturating_sub(1);
         let mut baseline_step = middle_baseline_step.saturating_sub(extra_description_steps);
-        for line in self.description.lines() {
+        let description_id = row_id.child(DESCRIPTION.key).child("line");
+        for (position, line) in self.description.lines().iter().enumerate() {
             draw_text(
                 canvas,
+                description_id.index(position),
                 line,
                 DESCRIPTION.placement(),
                 baseline_step,
@@ -246,17 +260,19 @@ impl PricedItems {
     }
 
     pub(crate) fn total_rows(&self) -> [TotalRow<'_>; TOTAL_ROWS] {
-        let row = |label, value| TotalRow {
+        let row = |key, label, value| TotalRow {
+            key,
             label,
             value,
             emphasised: false,
         };
         [
-            row("SUBTOTAL", &self.subtotal),
-            row("DISCOUNT", &self.discount_total),
-            row("FREIGHT", &self.freight_total),
-            row("TAX", &self.tax_total),
+            row("subtotal", "SUBTOTAL", &self.subtotal),
+            row("discount_total", "DISCOUNT", &self.discount_total),
+            row("freight_total", "FREIGHT", &self.freight_total),
+            row("tax_total", "TAX", &self.tax_total),
             TotalRow {
+                key: "grand_total",
                 label: &self.grand_total_label,
                 value: &self.grand_total,
                 emphasised: true,

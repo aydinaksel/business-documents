@@ -5,6 +5,7 @@ use printpdf::{
     WindingOrder, XObjectId, XObjectTransform,
 };
 
+use crate::element_id::ElementId;
 use crate::fonts::{CHARACTER_ADVANCE_FRACTION, Fonts, Weight};
 use crate::grid::{Area, Grid};
 
@@ -18,6 +19,10 @@ pub struct Shade(pub u8);
 impl Shade {
     pub const BLACK: Self = Self(0);
     pub const WHITE: Self = Self(255);
+
+    pub(crate) fn hex(self) -> String {
+        format!("#{0:02x}{0:02x}{0:02x}", self.0)
+    }
 
     fn color(self) -> Color {
         let intensity = f32::from(self.0) / 255.0;
@@ -60,25 +65,46 @@ pub struct Image {
 
 pub(crate) type UsedCharacters = BTreeMap<Weight, BTreeSet<char>>;
 
+#[derive(Clone, Debug)]
+pub(crate) enum Shape {
+    Text {
+        text: String,
+        placement: Placement,
+        baseline_step: u16,
+        style: TextStyle,
+    },
+    Cell {
+        area: Area,
+        style: CellStyle,
+    },
+    Image {
+        image: Image,
+        bounds: Area,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Mark {
+    pub(crate) id: ElementId,
+    pub(crate) shape: Shape,
+}
+
+#[derive(Clone, Debug)]
 pub struct Canvas {
     grid: Grid,
-    fonts: Fonts,
-    operations: Vec<Op>,
-    used_characters: UsedCharacters,
+    marks: Vec<Mark>,
 }
 
 impl Canvas {
-    pub(crate) fn new(grid: Grid, fonts: Fonts) -> Self {
+    pub(crate) fn new(grid: Grid) -> Self {
         Self {
             grid,
-            fonts,
-            operations: Vec::new(),
-            used_characters: UsedCharacters::new(),
+            marks: Vec::new(),
         }
     }
 
-    pub(crate) fn into_parts(self) -> (Vec<Op>, UsedCharacters) {
-        (self.operations, self.used_characters)
+    pub(crate) fn marks(&self) -> &[Mark] {
+        &self.marks
     }
 
     #[must_use]
@@ -86,16 +112,83 @@ impl Canvas {
         self.grid
     }
 
-    pub fn text(&mut self, text: &str, placement: Placement, baseline_step: u16, style: TextStyle) {
+    pub fn text(
+        &mut self,
+        id: ElementId,
+        text: &str,
+        placement: Placement,
+        baseline_step: u16,
+        style: TextStyle,
+    ) {
         if text.is_empty() {
             return;
         }
-        self.used_characters
-            .entry(style.weight)
-            .or_default()
-            .extend(text.chars());
-        let text_width_mm = text_width_mm(text, style.size_mm);
-        let start_x_mm = match placement {
+        self.push(
+            id,
+            Shape::Text {
+                text: text.to_string(),
+                placement,
+                baseline_step,
+                style,
+            },
+        );
+    }
+
+    pub fn cell(&mut self, id: ElementId, area: Area, style: CellStyle) {
+        self.push(id, Shape::Cell { area, style });
+    }
+
+    pub fn image(&mut self, id: ElementId, image: &Image, bounds: Area) {
+        self.push(
+            id,
+            Shape::Image {
+                image: image.clone(),
+                bounds,
+            },
+        );
+    }
+
+    fn push(&mut self, id: ElementId, shape: Shape) {
+        self.marks.push(Mark { id, shape });
+    }
+
+    pub(crate) fn pdf_operations(&self, fonts: &Fonts) -> (Vec<Op>, UsedCharacters) {
+        let mut operations = Vec::new();
+        let mut used_characters = UsedCharacters::new();
+        for mark in &self.marks {
+            match &mark.shape {
+                Shape::Text {
+                    text,
+                    placement,
+                    baseline_step,
+                    style,
+                } => {
+                    used_characters
+                        .entry(style.weight)
+                        .or_default()
+                        .extend(text.chars());
+                    operations.extend(self.text_operations(
+                        fonts,
+                        text,
+                        *placement,
+                        *baseline_step,
+                        *style,
+                    ));
+                }
+                Shape::Cell { area, style } => {
+                    operations.extend(self.cell_operations(*area, *style));
+                }
+                Shape::Image { image, bounds } => {
+                    operations.push(self.image_operation(image, *bounds));
+                }
+            }
+        }
+        (operations, used_characters)
+    }
+
+    pub(crate) fn text_start_x_mm(&self, text: &str, placement: Placement, size_mm: f32) -> f32 {
+        let text_width_mm = text_width_mm(text, size_mm);
+        match placement {
             Placement::StartAt { column } => self.grid.x_mm(column),
             Placement::EndAt { column } => self.grid.x_mm(column) - text_width_mm,
             Placement::CenteredIn {
@@ -105,16 +198,27 @@ impl Canvas {
                 let center_x_mm = self.grid.x_mm(first_column) + self.grid.width_mm(columns) / 2.0;
                 center_x_mm - text_width_mm / 2.0
             }
-        };
+        }
+    }
+
+    fn text_operations(
+        &self,
+        fonts: &Fonts,
+        text: &str,
+        placement: Placement,
+        baseline_step: u16,
+        style: TextStyle,
+    ) -> [Op; 7] {
+        let start_x_mm = self.text_start_x_mm(text, placement, style.size_mm);
         let baseline_y_mm = self.grid.page_height_mm - self.grid.y_from_top_mm(baseline_step);
         let size = Pt(style.size_mm * POINTS_PER_MILLIMETRE);
-        self.operations.extend([
+        [
             Op::StartTextSection,
             Op::SetFillColor {
                 col: style.shade.color(),
             },
             Op::SetFont {
-                font: self.fonts.handle(style.weight),
+                font: fonts.handle(style.weight),
                 size,
             },
             Op::SetLineHeight { lh: size },
@@ -125,10 +229,10 @@ impl Canvas {
                 items: vec![TextItem::Text(text.to_string())],
             },
             Op::EndTextSection,
-        ]);
+        ]
     }
 
-    pub fn cell(&mut self, area: Area, style: CellStyle) {
+    fn cell_operations(&self, area: Area, style: CellStyle) -> Vec<Op> {
         let left_mm = self.grid.x_mm(area.first_column);
         let right_mm = self.grid.x_mm(area.end_column());
         let top_mm = self.grid.page_height_mm - self.grid.y_from_top_mm(area.first_step);
@@ -139,14 +243,15 @@ impl Canvas {
             (right_mm, top_mm),
             (left_mm, top_mm),
         ];
+        let mut operations = Vec::new();
         let mode = match style.fill {
             Some(fill) => {
-                self.operations.push(Op::SetFillColor { col: fill.color() });
+                operations.push(Op::SetFillColor { col: fill.color() });
                 PaintMode::FillStroke
             }
             None => PaintMode::Stroke,
         };
-        self.operations.extend([
+        operations.extend([
             Op::SetOutlineColor {
                 col: style.border.color(),
             },
@@ -157,18 +262,30 @@ impl Canvas {
                 polygon: closed_polygon(&corners, mode),
             },
         ]);
+        operations
     }
 
-    pub fn image(&mut self, image: &Image, bounds: Area) {
+    pub(crate) fn image_size_mm(&self, image: &Image, bounds: Area) -> (f32, f32) {
         let natural_width_mm = millimetres_at_print_resolution(image.width_pixels);
         let natural_height_mm = millimetres_at_print_resolution(image.height_pixels);
-        let scale = (self.grid.width_mm(bounds.columns) / natural_width_mm)
-            .min(self.grid.height_mm(bounds.steps) / natural_height_mm);
-        let drawn_height_mm = natural_height_mm * scale;
+        let scale = self.image_scale(image, bounds);
+        (natural_width_mm * scale, natural_height_mm * scale)
+    }
+
+    fn image_scale(&self, image: &Image, bounds: Area) -> f32 {
+        let natural_width_mm = millimetres_at_print_resolution(image.width_pixels);
+        let natural_height_mm = millimetres_at_print_resolution(image.height_pixels);
+        (self.grid.width_mm(bounds.columns) / natural_width_mm)
+            .min(self.grid.height_mm(bounds.steps) / natural_height_mm)
+    }
+
+    fn image_operation(&self, image: &Image, bounds: Area) -> Op {
+        let scale = self.image_scale(image, bounds);
+        let (_, drawn_height_mm) = self.image_size_mm(image, bounds);
         let left_mm = self.grid.x_mm(bounds.first_column);
         let bottom_mm =
             self.grid.page_height_mm - self.grid.y_from_top_mm(bounds.first_step) - drawn_height_mm;
-        self.operations.push(Op::UseXobject {
+        Op::UseXobject {
             id: image.id.clone(),
             transform: XObjectTransform {
                 translate_x: Some(Pt(left_mm * POINTS_PER_MILLIMETRE)),
@@ -178,7 +295,7 @@ impl Canvas {
                 scale_y: Some(scale),
                 dpi: Some(IMAGE_DOTS_PER_INCH),
             },
-        });
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-use document_layout::{Area, Canvas, CellStyle, Placement, Shade, TextStyle, Weight};
+use document_layout::{Area, Canvas, CellStyle, ElementId, Placement, Shade, TextStyle, Weight};
 
 pub(crate) const BODY_SIZE_MM: f32 = 3.0;
 pub(crate) const TITLE_SIZE_MM: f32 = 9.0;
@@ -23,7 +23,7 @@ pub(crate) enum CellKind {
     Frame,
 }
 
-pub(crate) fn draw_cell(canvas: &mut Canvas, area: Area, kind: CellKind) {
+pub(crate) fn draw_cell(canvas: &mut Canvas, id: ElementId, area: Area, kind: CellKind) {
     let fill = match kind {
         CellKind::Label => Some(LABEL_FILL),
         CellKind::Value => Some(Shade::WHITE),
@@ -31,6 +31,7 @@ pub(crate) fn draw_cell(canvas: &mut Canvas, area: Area, kind: CellKind) {
         CellKind::Frame => None,
     };
     canvas.cell(
+        id,
         area,
         CellStyle {
             fill,
@@ -62,10 +63,11 @@ pub(crate) const TITLE: TextStyle = TextStyle {
 
 pub(crate) fn draw_text(
     canvas: &mut Canvas,
+    id: ElementId,
     text: &str,
     placement: Placement,
     baseline_step: u16,
     weight: Weight,
 ) {
-    canvas.text(text, placement, baseline_step, body(weight));
+    canvas.text(id, text, placement, baseline_step, body(weight));
 }
