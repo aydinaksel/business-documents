@@ -5,34 +5,45 @@ use crate::formatting::format_figure;
 use crate::page::{PANEL_COLUMNS, Page};
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, draw_cell, draw_text,
+    BASELINE_OFFSET_STEPS, CellKind, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS, cell_characters,
+    draw_cell, draw_text,
 };
 
 const DETAIL_LABEL_COLUMNS: u16 = 24;
-const DETAIL_LABEL_CHARACTERS: usize = 20;
-pub(crate) const DETAIL_VALUE_CHARACTERS: usize = 20;
+const DETAIL_VALUE_COLUMNS: u16 = PANEL_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
+pub(crate) const DETAIL_LABEL_CHARACTERS: usize = cell_characters(DETAIL_LABEL_COLUMNS);
+pub(crate) const DETAIL_VALUE_CHARACTERS: usize = cell_characters(DETAIL_VALUE_COLUMNS);
 pub(crate) const MAXIMUM_DETAIL_ROWS: u16 = 10;
 
 const PARTY_BODY_STEPS: u16 = 7;
 pub(crate) const PARTY_BAND_STEPS: u16 = ROW_STEPS.saturating_add(PARTY_BODY_STEPS);
 const PARTY_LINE_STEPS: u16 = 2;
-const PARTY_LINE_CHARACTERS: usize = 44;
+const PARTY_LINE_CHARACTERS: usize = cell_characters(PANEL_COLUMNS);
 const MAXIMUM_PARTY_LINES: usize = 3;
 
-const TOTAL_LABEL_COLUMNS: u16 = 12;
-const TOTAL_VALUE_COLUMNS: u16 = 14;
-pub(crate) const FIGURE_CHARACTERS: usize = 12;
+const TOTAL_LABEL_COLUMNS: u16 = 13;
+pub(crate) const FIGURE_COLUMNS: u16 = 16;
+pub(crate) const FIGURE_CHARACTERS: usize = cell_characters(FIGURE_COLUMNS);
 
 const COMMENTS_TOTALS_GAP_COLUMNS: u16 = 4;
 pub(crate) const COMMENTS_STEPS: u16 = 15;
 const COMMENT_LINE_STEPS: u16 = 2;
-pub(crate) const COMMENT_LINE_CHARACTERS: usize = 66;
 pub(crate) const MAXIMUM_COMMENT_LINES: usize = 6;
 
 type DetailLabel = LineText<DETAIL_LABEL_CHARACTERS>;
 pub(crate) type DetailValue = LineText<DETAIL_VALUE_CHARACTERS>;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
-pub(crate) type Comments = WrappedText<COMMENT_LINE_CHARACTERS, MAXIMUM_COMMENT_LINES>;
+pub(crate) type Comments<const LINE_CHARACTERS: usize> =
+    WrappedText<LINE_CHARACTERS, MAXIMUM_COMMENT_LINES>;
+pub(crate) type PortraitComments =
+    Comments<{ cell_characters(comment_columns(Page::A4_PORTRAIT.columns)) }>;
+
+pub(crate) const fn comment_columns(page_columns: u16) -> u16 {
+    page_columns
+        .saturating_sub(FIGURE_COLUMNS)
+        .saturating_sub(TOTAL_LABEL_COLUMNS)
+        .saturating_sub(COMMENTS_TOTALS_GAP_COLUMNS)
+}
 
 pub(crate) fn parse_figure<const MAXIMUM_CHARACTERS: usize>(
     field: impl Into<String>,
@@ -164,7 +175,7 @@ pub(crate) fn draw_details(
 ) {
     let box_id = ElementId::root("details").child(detail_box.key);
     let value_first_column = first_column.saturating_add(DETAIL_LABEL_COLUMNS);
-    let value_columns = PANEL_COLUMNS.saturating_sub(DETAIL_LABEL_COLUMNS);
+    let value_columns = DETAIL_VALUE_COLUMNS;
     let mut row_step = first_step;
     for row in &detail_box.rows {
         let row_id = row.key.id(&box_id);
@@ -291,7 +302,7 @@ pub(crate) fn draw_party(
         baseline_step = baseline_step.saturating_add(PARTY_LINE_STEPS);
         draw_text(
             canvas,
-            party_id.child("line").index(position),
+            party_id.child("body").child("line").index(position),
             line.as_str(),
             centered,
             baseline_step,
@@ -308,7 +319,7 @@ pub(crate) struct TotalRow<'value> {
 }
 
 fn total_value_first_column(page: Page) -> u16 {
-    page.columns.saturating_sub(TOTAL_VALUE_COLUMNS)
+    page.columns.saturating_sub(FIGURE_COLUMNS)
 }
 
 fn total_label_first_column(page: Page) -> u16 {
@@ -338,7 +349,7 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
         draw_cell(
             canvas,
             value_id.child("cell"),
-            Area::new(value_first_column, TOTAL_VALUE_COLUMNS, row_step, ROW_STEPS),
+            Area::new(value_first_column, FIGURE_COLUMNS, row_step, ROW_STEPS),
             value_kind,
         );
         let label_placement = Placement::EndAt {
@@ -367,8 +378,8 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
     }
 }
 
-pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, comments: &Comments) {
-    let columns = total_label_first_column(page).saturating_sub(COMMENTS_TOTALS_GAP_COLUMNS);
+pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, comments: &[String]) {
+    let columns = comment_columns(page.columns);
     let area = Area::new(0, columns, first_step, COMMENTS_STEPS);
     let comments_id = ElementId::root("comments");
     draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
@@ -376,7 +387,7 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, co
         column: area.first_column.saturating_add(PADDING_COLUMNS),
     };
     let mut baseline_step = area.first_step.saturating_add(1);
-    for (position, line) in comments.lines().iter().enumerate() {
+    for (position, line) in comments.iter().enumerate() {
         baseline_step = baseline_step.saturating_add(COMMENT_LINE_STEPS);
         draw_text(
             canvas,

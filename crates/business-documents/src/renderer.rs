@@ -5,8 +5,8 @@ use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
 use crate::sections::{
-    COMMENTS_STEPS, Comments, DetailBox, PARTY_BAND_STEPS, Party, TotalRow, draw_comments,
-    draw_details, draw_page_number, draw_party, draw_totals, rows_steps,
+    COMMENTS_STEPS, DetailBox, PARTY_BAND_STEPS, Party, TotalRow, draw_comments, draw_details,
+    draw_page_number, draw_party, draw_totals, rows_steps,
 };
 use crate::table::{TableLine, draw_table};
 
@@ -45,7 +45,7 @@ impl Panel<'_> {
 }
 
 pub(crate) struct Closing<'content> {
-    pub(crate) comments: Option<&'content Comments>,
+    pub(crate) comments: Option<&'content [String]>,
     pub(crate) totals: Vec<TotalRow<'content>>,
 }
 

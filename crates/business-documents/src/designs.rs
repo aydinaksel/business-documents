@@ -11,6 +11,7 @@ use crate::renderer::Description;
 use crate::sales_order::{SalesOrder, SalesOrderRecord};
 use crate::sales_quotation::{SalesQuotation, SalesQuotationRecord};
 use crate::sections::{DetailFieldRecord, PartyRecord};
+use crate::style::PADDING_COLUMNS;
 use crate::table::TableLine;
 
 const UPDATE_VARIABLE: &str = "UPDATE_DESIGNS";
@@ -348,8 +349,82 @@ fn a_landscape_header_row_places_its_panels_where_the_packing_list_design_does()
     assert_eq!(x_of(page, "parties.bill_to.heading.cell"), "105");
     assert_eq!(x_of(page, "parties.ship_to.heading.cell"), "195");
     assert_eq!(x_of(page, "document.title"), "281.4");
-    assert_eq!(x_of(page, "totals.grand_total.value.cell"), "256.2");
+    assert_eq!(x_of(page, "totals.grand_total.value.cell"), "252.6");
     if let Some(directory) = std::env::var_os("LANDSCAPE_PREVIEW_DIRECTORY") {
         std::fs::write(PathBuf::from(directory).join("landscape.svg"), page).unwrap();
+    }
+}
+
+const CHARACTER_WIDTH_MM: f64 = 1.8;
+const MEASUREMENT_TOLERANCE_MM: f64 = 0.001;
+
+fn attribute<'line>(line: &'line str, name: &str) -> Option<&'line str> {
+    line.split_once(&format!(" {name}=\""))
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .map(|(value, _)| value)
+}
+
+fn millimetres(line: &str, name: &str) -> f64 {
+    attribute(line, name).unwrap().parse().unwrap()
+}
+
+fn text_content(line: &str) -> String {
+    let inner = line.split_once('>').unwrap().1;
+    let inner = inner.strip_suffix("</text>").unwrap();
+    inner
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+}
+
+fn cell_id_for(text_id: &str) -> Option<String> {
+    if let Some(base) = text_id.strip_suffix(".text") {
+        return Some(format!("{base}.cell"));
+    }
+    let (base, position) = text_id.rsplit_once('.')?;
+    let base = base.strip_suffix(".line")?;
+    position.parse::<usize>().ok()?;
+    Some(format!("{base}.cell"))
+}
+
+#[test]
+fn all_text_keeps_its_padding_inside_its_cell() {
+    let letterhead = letterhead();
+    let padding_mm = f64::from(PADDING_COLUMNS) * CHARACTER_WIDTH_MM;
+    for (name, render) in BUILT_DOCUMENTS {
+        for (page_index, page) in render(&letterhead, 40).pages.iter().enumerate() {
+            let elements = elements_by_id(page);
+            for (id, line) in &elements {
+                if !line.starts_with("<text") {
+                    continue;
+                }
+                let Some(cell) = cell_id_for(id).and_then(|cell_id| elements.get(&cell_id)) else {
+                    continue;
+                };
+                let cell_left_mm = millimetres(cell, "x");
+                let cell_right_mm = cell_left_mm + millimetres(cell, "width");
+                let text_width_mm =
+                    f64::from(u32::try_from(text_content(line).chars().count()).unwrap())
+                        * CHARACTER_WIDTH_MM;
+                let anchor_mm = millimetres(line, "x");
+                let (text_left_mm, text_right_mm) = if line.contains("text-anchor:end") {
+                    (anchor_mm - text_width_mm, anchor_mm)
+                } else if line.contains("text-anchor:middle") {
+                    (
+                        anchor_mm - text_width_mm / 2.0,
+                        anchor_mm + text_width_mm / 2.0,
+                    )
+                } else {
+                    (anchor_mm, anchor_mm + text_width_mm)
+                };
+                assert!(
+                    text_left_mm + MEASUREMENT_TOLERANCE_MM >= cell_left_mm + padding_mm
+                        && text_right_mm <= cell_right_mm - padding_mm + MEASUREMENT_TOLERANCE_MM,
+                    "{name} page {page_index}: {id} runs into the padding of its cell"
+                );
+            }
+        }
     }
 }

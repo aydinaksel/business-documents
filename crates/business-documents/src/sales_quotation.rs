@@ -3,15 +3,15 @@ use document_layout::LayoutProblem;
 
 use crate::letterhead::Letterhead;
 use crate::page::Page;
-use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
+use crate::priced_items::{PortraitPricedItems, PortraitPricedLine, PricedItemsRecord};
 use crate::problem::{
     DocumentProblem, parse_date, parse_line, parse_optional_date, parse_optional_line,
     parse_optional_paragraph,
 };
 use crate::renderer::{Closing, Description, Panel, PartyBox};
 use crate::sections::{
-    Comments, DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party,
-    PartyRecord, RowKey, parse_extra_details, rows_with_extras,
+    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, Party, PartyRecord,
+    PortraitComments, RowKey, parse_extra_details, rows_with_extras,
 };
 
 const TITLE: &str = "SALES QUOTATION";
@@ -49,8 +49,8 @@ pub struct SalesQuotation {
     extra_details: Vec<DetailField>,
     bill_to: Party,
     ship_to: Option<Party>,
-    items: PricedItems,
-    comments: Option<Comments>,
+    items: PortraitPricedItems,
+    comments: Option<PortraitComments>,
 }
 
 impl TryFrom<SalesQuotationRecord> for SalesQuotation {
@@ -81,7 +81,7 @@ impl TryFrom<SalesQuotationRecord> for SalesQuotation {
                 .as_ref()
                 .map(|ship_to| Party::parse("ship_to", ship_to))
                 .transpose()?,
-            items: PricedItems::parse("items", &record.items)?,
+            items: PortraitPricedItems::parse("items", &record.items)?,
             comments: parse_optional_paragraph("comments", record.comments.as_deref())?,
         })
     }
@@ -92,7 +92,7 @@ impl SalesQuotation {
         self.description().render(letterhead)
     }
 
-    pub(crate) fn description(&self) -> Description<'_, PricedLine> {
+    pub(crate) fn description(&self) -> Description<'_, PortraitPricedLine> {
         Description {
             page: Page::A4_PORTRAIT,
             title: TITLE,
@@ -170,7 +170,7 @@ impl SalesQuotation {
             ],
             lines: self.items.lines(),
             closing: Closing {
-                comments: self.comments.as_ref(),
+                comments: self.comments.as_ref().map(|comments| comments.lines()),
                 totals: self.items.total_rows().into(),
             },
         }

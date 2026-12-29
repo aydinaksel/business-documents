@@ -3,24 +3,42 @@ use rust_decimal::Decimal;
 use standard_values::CurrencyCode;
 
 use crate::formatting::QUANTITY_DECIMAL_PLACES;
+use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line, parse_optional_line};
-use crate::sections::{FIGURE_CHARACTERS, Figure, TotalRow, parse_figure};
-use crate::style::{CellKind, draw_cell, draw_text};
+use crate::sections::{FIGURE_CHARACTERS, FIGURE_COLUMNS, Figure, TotalRow, parse_figure};
+use crate::style::{CellKind, cell_characters, draw_cell, draw_text};
 use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
 
 pub(crate) const MINIMUM_ROW_STEPS: u16 = 5;
 const DESCRIPTION_LINE_STEPS: u16 = 2;
 pub(crate) const TOTAL_ROWS: usize = 5;
 
-const ITEM_CODE_CHARACTERS: usize = 9;
-const DESCRIPTION_LINE_CHARACTERS: usize = 37;
+const ITEM_CODE_COLUMNS: u16 = 13;
+const QUANTITY_COLUMNS: u16 = 14;
+const UNIT_COLUMNS: u16 = 9;
+const FIXED_COLUMNS: u16 = ITEM_CODE_COLUMNS
+    .saturating_add(QUANTITY_COLUMNS)
+    .saturating_add(UNIT_COLUMNS)
+    .saturating_add(FIGURE_COLUMNS)
+    .saturating_add(FIGURE_COLUMNS);
+
+const ITEM_CODE_CHARACTERS: usize = cell_characters(ITEM_CODE_COLUMNS);
+const QUANTITY_CHARACTERS: usize = cell_characters(QUANTITY_COLUMNS);
+const UNIT_CHARACTERS: usize = cell_characters(UNIT_COLUMNS);
 const MAXIMUM_DESCRIPTION_LINES: usize = 8;
-const QUANTITY_CHARACTERS: usize = 10;
-const UNIT_CHARACTERS: usize = 5;
+
+pub(crate) const fn description_characters(page_columns: u16) -> usize {
+    cell_characters(page_columns.saturating_sub(FIXED_COLUMNS))
+}
+
+pub(crate) type PortraitPricedLine =
+    PricedLine<{ description_characters(Page::A4_PORTRAIT.columns) }>;
+pub(crate) type PortraitPricedItems =
+    PricedItems<{ description_characters(Page::A4_PORTRAIT.columns) }>;
 
 const ITEM_CODE: Column = Column {
     key: "item_code",
-    width: Width::Fixed(11),
+    width: Width::Fixed(ITEM_CODE_COLUMNS),
     heading: "SKU",
     alignment: Alignment::Centered,
 };
@@ -32,25 +50,25 @@ const DESCRIPTION: Column = Column {
 };
 const QUANTITY: Column = Column {
     key: "quantity",
-    width: Width::Fixed(12),
+    width: Width::Fixed(QUANTITY_COLUMNS),
     heading: "QUANTITY",
     alignment: Alignment::End,
 };
 const UNIT: Column = Column {
     key: "unit_of_measure",
-    width: Width::Fixed(8),
+    width: Width::Fixed(UNIT_COLUMNS),
     heading: "UNIT",
     alignment: Alignment::Start,
 };
 const UNIT_PRICE: Column = Column {
     key: "unit_price",
-    width: Width::Fixed(14),
+    width: Width::Fixed(FIGURE_COLUMNS),
     heading: "UNIT PRICE",
     alignment: Alignment::End,
 };
 const LINE_TOTAL: Column = Column {
     key: "line_total",
-    width: Width::Fixed(14),
+    width: Width::Fixed(FIGURE_COLUMNS),
     heading: "TOTAL",
     alignment: Alignment::End,
 };
@@ -66,16 +84,16 @@ pub struct PricedLineRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PricedLine {
+pub(crate) struct PricedLine<const DESCRIPTION_CHARACTERS: usize> {
     item_code: LineText<ITEM_CODE_CHARACTERS>,
-    description: WrappedText<DESCRIPTION_LINE_CHARACTERS, MAXIMUM_DESCRIPTION_LINES>,
+    description: WrappedText<DESCRIPTION_CHARACTERS, MAXIMUM_DESCRIPTION_LINES>,
     quantity: LineText<QUANTITY_CHARACTERS>,
     unit_of_measure: Option<LineText<UNIT_CHARACTERS>>,
     unit_price: Figure,
     line_total: Figure,
 }
 
-impl PricedLine {
+impl<const DESCRIPTION_CHARACTERS: usize> PricedLine<DESCRIPTION_CHARACTERS> {
     fn parse(
         field: &str,
         record: &PricedLineRecord,
@@ -111,7 +129,7 @@ impl PricedLine {
     }
 }
 
-impl TableLine for PricedLine {
+impl<const DESCRIPTION_CHARACTERS: usize> TableLine for PricedLine<DESCRIPTION_CHARACTERS> {
     const COLUMNS: &'static [Column] = &[
         ITEM_CODE,
         DESCRIPTION,
@@ -215,9 +233,9 @@ pub struct PricedItemsRecord {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct PricedItems {
+pub(crate) struct PricedItems<const DESCRIPTION_CHARACTERS: usize> {
     currency: CurrencyCode,
-    lines: Vec<PricedLine>,
+    lines: Vec<PricedLine<DESCRIPTION_CHARACTERS>>,
     subtotal: Figure,
     discount_total: Figure,
     freight_total: Figure,
@@ -226,7 +244,7 @@ pub(crate) struct PricedItems {
     grand_total_label: String,
 }
 
-impl PricedItems {
+impl<const DESCRIPTION_CHARACTERS: usize> PricedItems<DESCRIPTION_CHARACTERS> {
     pub(crate) fn parse(field: &str, record: &PricedItemsRecord) -> Result<Self, DocumentProblem> {
         let currency_field = format!("{field}.currency");
         let currency = CurrencyCode::parse(&record.currency).map_err(|problem| {
@@ -266,7 +284,7 @@ impl PricedItems {
         self.currency.as_str()
     }
 
-    pub(crate) fn lines(&self) -> &[PricedLine] {
+    pub(crate) fn lines(&self) -> &[PricedLine<DESCRIPTION_CHARACTERS>] {
         &self.lines
     }
 
@@ -294,23 +312,25 @@ impl PricedItems {
 
 #[cfg(test)]
 mod tests {
-    use super::{DESCRIPTION_LINE_CHARACTERS, PricedLine};
+    use super::{PortraitPricedLine, description_characters};
     use crate::page::Page;
-    use crate::style::PADDING_COLUMNS;
+    use crate::style::cell_characters;
     use crate::table::{TableLine, place_columns};
 
     #[test]
-    fn priced_columns_span_the_page_and_the_description_fits_its_column() {
+    fn priced_columns_span_the_page_and_the_description_wraps_at_its_column() {
         for page in [Page::A4_PORTRAIT, Page::A4_LANDSCAPE] {
-            let columns = place_columns(PricedLine::COLUMNS, page.columns);
+            let columns = place_columns(PortraitPricedLine::COLUMNS, page.columns);
             let spanned: u16 = columns.iter().map(|placed| placed.columns()).sum();
             assert_eq!(spanned, page.columns);
             let description = columns
                 .iter()
                 .find(|placed| placed.column.key == "description")
                 .unwrap();
-            let description_characters = usize::from(description.columns() - 2 * PADDING_COLUMNS);
-            assert!(description_characters >= DESCRIPTION_LINE_CHARACTERS);
+            assert_eq!(
+                cell_characters(description.columns()),
+                description_characters(page.columns)
+            );
         }
     }
 }

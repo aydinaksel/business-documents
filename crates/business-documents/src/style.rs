@@ -3,6 +3,18 @@ use document_layout::{Area, Canvas, CellStyle, ElementId, Placement, Shade, Text
 pub(crate) const BODY_SIZE_MM: f32 = 3.0;
 pub(crate) const TITLE_SIZE_MM: f32 = 9.0;
 pub(crate) const PADDING_COLUMNS: u16 = 2;
+
+#[expect(
+    clippy::as_conversions,
+    reason = "From cannot be called in a const, and every u16 fits in a usize"
+)]
+const fn widened(columns: u16) -> usize {
+    columns as usize
+}
+
+pub(crate) const fn cell_characters(columns: u16) -> usize {
+    widened(columns.saturating_sub(PADDING_COLUMNS.saturating_mul(2)))
+}
 pub(crate) const ROW_STEPS: u16 = 3;
 pub(crate) const BASELINE_OFFSET_STEPS: u16 = 2;
 
