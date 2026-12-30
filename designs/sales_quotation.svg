@@ -149,5 +149,5 @@
 <rect id="totals.grand_total.value.cell" inkscape:label="totals.grand_total.value.cell" x="236.9" y="189.75" width="28.8" height="6.75" style="fill:#dcdcdc;stroke:#8c8c8c;stroke-width:0.2"/>
 <text id="totals.grand_total.label.text" inkscape:label="totals.grand_total.label.text" x="233.3" y="194.25" style="font-family:'Liberation Mono';font-size:3px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">TOTAL USD</text>
 <text id="totals.grand_total.value.text" inkscape:label="totals.grand_total.value.text" x="262.1" y="194.25" style="font-family:'Liberation Mono';font-size:3px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">43,473.68</text>
-<text id="footer.page_number" inkscape:label="footer.page_number" x="139.7" y="203.25" style="font-family:'Liberation Mono';font-size:3px;font-weight:normal;fill:#808080;text-anchor:middle;white-space:pre">PAGE 1 OF 1</text>
+<text id="document.page" inkscape:label="document.page" x="265.7" y="25.5" style="font-family:'Liberation Mono';font-size:3px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">PAGE 1 OF 1</text>
 </svg>

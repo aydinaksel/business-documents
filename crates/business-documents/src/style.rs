@@ -21,7 +21,6 @@ pub(crate) const BASELINE_OFFSET_STEPS: u16 = 2;
 const LABEL_FILL: Shade = Shade(240);
 const EMPHASIS_FILL: Shade = Shade(220);
 const BORDER: Shade = Shade(140);
-const MUTED_TEXT: Shade = Shade(128);
 const BORDER_WIDTH_MM: f32 = 0.2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,12 +56,6 @@ pub(crate) const fn body(weight: Weight) -> TextStyle {
         shade: Shade::BLACK,
     }
 }
-
-pub(crate) const MUTED_BODY: TextStyle = TextStyle {
-    weight: Weight::Regular,
-    size_mm: BODY_SIZE_MM,
-    shade: MUTED_TEXT,
-};
 
 pub(crate) const TITLE: TextStyle = TextStyle {
     weight: Weight::Bold,

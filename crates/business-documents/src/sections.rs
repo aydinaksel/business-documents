@@ -8,8 +8,8 @@ use crate::formatting::{format_date, format_figure};
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, MUTED_BODY, PADDING_COLUMNS, ROW_STEPS,
-    cell_characters, draw_cell, draw_text, uppercase,
+    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, PADDING_COLUMNS, ROW_STEPS, cell_characters,
+    draw_cell, draw_text, uppercase,
 };
 
 const PARTY_MINIMUM_BODY_ROWS: usize = 3;
@@ -495,20 +495,35 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, co
     }
 }
 
-pub(crate) fn draw_page_number(
+const PAGE_INDICATOR_BASELINE_STEP: u16 = 6;
+
+pub(crate) fn draw_page_indicator(
     canvas: &mut Canvas,
     page: Page,
     page_number: usize,
     page_count: usize,
 ) {
-    canvas.text(
-        ElementId::root("footer").child("page_number"),
+    draw_text(
+        canvas,
+        ElementId::root("document").child("page"),
         &format!("PAGE {page_number} OF {page_count}"),
-        Placement::CenteredIn {
-            first_column: 0,
-            columns: page.columns,
+        Placement::EndAt {
+            column: page.columns,
+        },
+        PAGE_INDICATOR_BASELINE_STEP,
+        Weight::Bold,
+    );
+}
+
+pub(crate) fn draw_continuation(canvas: &mut Canvas, page: Page, next_page_number: usize) {
+    draw_text(
+        canvas,
+        ElementId::root("footer").child("continued"),
+        &format!("CONTINUED ON PAGE {next_page_number}"),
+        Placement::EndAt {
+            column: page.columns,
         },
         page.footer_step,
-        MUTED_BODY,
+        Weight::Bold,
     );
 }

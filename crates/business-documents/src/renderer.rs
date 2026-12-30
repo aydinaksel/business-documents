@@ -5,8 +5,8 @@ use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
 use crate::sections::{
-    COMMENTS_STEPS, DetailBox, Party, TotalRow, draw_comments, draw_details, draw_page_number,
-    draw_party, draw_totals, party_steps, rows_steps,
+    COMMENTS_STEPS, DetailBox, Party, TotalRow, draw_comments, draw_continuation, draw_details,
+    draw_page_indicator, draw_party, draw_totals, party_steps, rows_steps,
 };
 use crate::table::{TableLine, draw_table};
 
@@ -119,8 +119,10 @@ impl<Line: TableLine> Description<'_, Line> {
             let page_number = page_index.saturating_add(1);
             if page_number == page_count {
                 self.closing.draw(&mut canvas, self.page, plan.closing_step);
+            } else {
+                draw_continuation(&mut canvas, self.page, page_number.saturating_add(1));
             }
-            draw_page_number(&mut canvas, self.page, page_number, page_count);
+            draw_page_indicator(&mut canvas, self.page, page_number, page_count);
             builder.push_page(canvas);
         }
         Ok(builder)
