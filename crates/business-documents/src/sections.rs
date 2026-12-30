@@ -15,7 +15,6 @@ use crate::style::{
 const PARTY_MINIMUM_BODY_ROWS: usize = 3;
 const MAXIMUM_PARTY_LINES: usize = 6;
 
-const TOTAL_LABEL_COLUMNS: u16 = 13;
 pub(crate) const FIGURE_COLUMNS: u16 = 16;
 pub(crate) const FIGURE_CHARACTERS: usize = cell_characters(FIGURE_COLUMNS);
 
@@ -41,8 +40,7 @@ pub(crate) fn detail_label_characters(page: Page) -> usize {
 
 fn comment_columns(page: Page) -> u16 {
     page.columns
-        .saturating_sub(FIGURE_COLUMNS)
-        .saturating_sub(TOTAL_LABEL_COLUMNS)
+        .saturating_sub(page.panel_columns)
         .saturating_sub(GAP_COLUMNS)
 }
 
@@ -415,11 +413,11 @@ pub(crate) struct TotalRow<'value> {
 }
 
 fn total_value_first_column(page: Page) -> u16 {
-    page.columns.saturating_sub(FIGURE_COLUMNS)
+    total_label_first_column(page).saturating_add(page.detail_label_columns)
 }
 
 fn total_label_first_column(page: Page) -> u16 {
-    total_value_first_column(page).saturating_sub(TOTAL_LABEL_COLUMNS)
+    page.columns.saturating_sub(page.panel_columns)
 }
 
 pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows: &[TotalRow<'_>]) {
@@ -439,13 +437,23 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
         draw_cell(
             canvas,
             label_id.child("cell"),
-            Area::new(label_first_column, TOTAL_LABEL_COLUMNS, row_step, ROW_STEPS),
+            Area::new(
+                label_first_column,
+                page.detail_label_columns,
+                row_step,
+                ROW_STEPS,
+            ),
             label_kind,
         );
         draw_cell(
             canvas,
             value_id.child("cell"),
-            Area::new(value_first_column, FIGURE_COLUMNS, row_step, ROW_STEPS),
+            Area::new(
+                value_first_column,
+                detail_value_columns(page),
+                row_step,
+                ROW_STEPS,
+            ),
             value_kind,
         );
         draw_text(

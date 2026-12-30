@@ -26,6 +26,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             "+44 20 7946 0000".to_string(),
             "SALES@EXAMPLE.COM".to_string(),
         ],
+        registration_lines: vec![
+            "CO. NO. 01234567 ENGLAND & WALES".to_string(),
+            "VAT NO. 123 4567 89".to_string(),
+        ],
     })?;
     let quotation = SalesQuotation::parse(&sample_quotation()?, letterhead)?;
     std::fs::write(output_path, quotation.render()?)?;

@@ -75,6 +75,13 @@ fn letterhead(paper: Paper, logo_png: Vec<u8>) -> Letterhead {
             "+1 562-555-0100".to_string(),
             "SALES@EXAMPLE.COM".to_string(),
         ],
+        registration_lines: vec![
+            "Co. No. 01234567 England & Wales".to_string(),
+            "VAT No. 123 4567 89".to_string(),
+            "EORI No. GB123456789000".to_string(),
+            "Reg. Office: 1 Example Street".to_string(),
+            "London EC1A 1AA, United Kingdom".to_string(),
+        ],
     })
     .unwrap()
 }
@@ -478,4 +485,21 @@ fn write_the_sample_quotation_when_asked() {
     let quotation = sales_quotation_on(letterhead, Orientation::Landscape, SAMPLE_LINE_COUNT);
     let path = PathBuf::from(directory).join("sales_quotation_landscape.pdf");
     std::fs::write(path, quotation.render().unwrap()).unwrap();
+}
+
+const LONGEST_TITLE_CHARACTERS: u16 = 16;
+const TITLE_COLUMNS_PER_CHARACTER: u16 = 3;
+
+#[test]
+fn the_registration_block_clears_the_longest_title_on_every_landscape_page() {
+    let title_columns = LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER;
+    for paper in EVERY_PAPER {
+        let page = Page::new(paper, Orientation::Landscape);
+        let title_first_column = page.columns - title_columns;
+        assert!(
+            crate::letterhead::REGISTRATION_END_COLUMN + crate::style::GAP_COLUMNS
+                <= title_first_column,
+            "{paper:?}: the registration block runs into the title"
+        );
+    }
 }
