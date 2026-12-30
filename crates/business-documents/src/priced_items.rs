@@ -7,12 +7,12 @@ use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::sections::{FIGURE_CHARACTERS, FIGURE_COLUMNS, Figure, TotalRow, parse_figure};
 use crate::style::{
-    CellKind, LINE_STEPS, cell_characters, centred_first_baseline, draw_cell, draw_text,
+    CellKind, LINE_STEPS, ROW_STEPS, cell_characters, centred_first_baseline, draw_cell, draw_text,
     text_block_steps, uppercase,
 };
 use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
 
-pub(crate) const MINIMUM_ROW_STEPS: u16 = 5;
+pub(crate) const MINIMUM_ROW_STEPS: u16 = ROW_STEPS;
 pub(crate) const TOTAL_ROWS: usize = 5;
 
 const ITEM_CODE_COLUMNS: u16 = 13;

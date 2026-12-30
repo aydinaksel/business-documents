@@ -5,8 +5,9 @@ use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
 use crate::sections::{
-    COMMENTS_STEPS, DetailBox, Party, TotalRow, draw_comments, draw_continuation, draw_details,
-    draw_document_number, draw_page_indicator, draw_party, draw_totals, party_steps, rows_steps,
+    COMMENTS_STEPS, DetailBox, Party, Slot, TotalRow, draw_comments, draw_continuation,
+    draw_details, draw_document_number, draw_page_indicator, draw_party, draw_totals, party_steps,
+    rows_steps,
 };
 use crate::table::{TableLine, draw_table};
 
@@ -29,16 +30,13 @@ impl Panel<'_> {
         }
     }
 
-    fn draw(&self, canvas: &mut Canvas, page: Page, first_column: u16, first_step: u16) {
+    fn draw(&self, canvas: &mut Canvas, page: Page, slot: Slot) {
         match self {
-            Self::Details(detail_box) => {
-                draw_details(canvas, page, first_column, first_step, detail_box);
-            }
+            Self::Details(detail_box) => draw_details(canvas, page, slot, detail_box),
             Self::Party(party_box) => draw_party(
                 canvas,
                 page,
-                first_column,
-                first_step,
+                slot,
                 party_box.key,
                 party_box.heading,
                 party_box.party,
@@ -132,9 +130,15 @@ impl<Line: TableLine> Description<'_, Line> {
     fn draw_header(&self, canvas: &mut Canvas, plan: &PagePlan) {
         for (row, &first_step) in self.header.iter().zip(&plan.header_row_steps) {
             let panel_count = u16::try_from(row.len()).unwrap_or(u16::MAX);
+            let row_steps = row.iter().map(Panel::steps).max().unwrap_or(0);
             for (position, panel) in (0..).zip(row) {
                 let first_column = self.page.panel_first_column(position, panel_count);
-                panel.draw(canvas, self.page, first_column, first_step);
+                let slot = Slot {
+                    first_column,
+                    first_step,
+                    steps: row_steps,
+                };
+                panel.draw(canvas, self.page, slot);
             }
         }
     }

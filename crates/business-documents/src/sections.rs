@@ -227,13 +227,24 @@ pub(crate) struct DetailBox<'value> {
     pub(crate) rows: Vec<DetailRow<'value>>,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Slot {
+    pub(crate) first_column: u16,
+    pub(crate) first_step: u16,
+    pub(crate) steps: u16,
+}
+
 pub(crate) fn draw_details(
     canvas: &mut Canvas,
     page: Page,
-    first_column: u16,
-    first_step: u16,
+    slot: Slot,
     detail_box: &DetailBox<'_>,
 ) {
+    let Slot {
+        first_column,
+        first_step,
+        steps,
+    } = slot;
     let box_id = ElementId::root("details").child(detail_box.key);
     let label_columns = detail_label_columns(page);
     let value_first_column = first_column.saturating_add(label_columns);
@@ -281,6 +292,24 @@ pub(crate) fn draw_details(
             );
         }
         row_step = row_step.saturating_add(ROW_STEPS);
+    }
+    let mut blank_position = 0;
+    while row_step.saturating_add(ROW_STEPS) <= first_step.saturating_add(steps) {
+        let blank_id = box_id.child("blank").index(blank_position);
+        draw_cell(
+            canvas,
+            blank_id.child("label").child("cell"),
+            Area::new(first_column, label_columns, row_step, ROW_STEPS),
+            CellKind::Label,
+        );
+        draw_cell(
+            canvas,
+            blank_id.child("value").child("cell"),
+            Area::new(value_first_column, value_columns, row_step, ROW_STEPS),
+            CellKind::Value,
+        );
+        row_step = row_step.saturating_add(ROW_STEPS);
+        blank_position = blank_position.saturating_add(1);
     }
 }
 
@@ -357,19 +386,25 @@ pub(crate) fn party_steps(party: Option<&Party>) -> u16 {
 pub(crate) fn draw_party(
     canvas: &mut Canvas,
     page: Page,
-    first_column: u16,
-    first_step: u16,
+    slot: Slot,
     key: &'static str,
     heading: &str,
     party: Option<&Party>,
 ) {
+    let Slot {
+        first_column,
+        first_step,
+        steps,
+    } = slot;
     let party_id = ElementId::root("parties").child(key);
     let heading_id = party_id.child("heading");
     let body_step = first_step.saturating_add(ROW_STEPS);
-    let centered = Placement::CenteredIn {
-        first_column,
-        columns: page.panel_columns,
+    let left_aligned = Placement::StartAt {
+        column: first_column.saturating_add(PADDING_COLUMNS),
     };
+    let body_steps = steps
+        .saturating_sub(ROW_STEPS)
+        .max(rows_steps(party_body_rows(party)));
     draw_cell(
         canvas,
         heading_id.child("cell"),
@@ -380,30 +415,24 @@ pub(crate) fn draw_party(
         canvas,
         heading_id.child("text"),
         heading,
-        centered,
+        left_aligned,
         first_step.saturating_add(BASELINE_OFFSET_STEPS),
         Weight::Bold,
     );
     draw_cell(
         canvas,
         party_id.child("body").child("cell"),
-        Area::new(
-            first_column,
-            page.panel_columns,
-            body_step,
-            rows_steps(party_body_rows(party)),
-        ),
+        Area::new(first_column, page.panel_columns, body_step, body_steps),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
-    let body_steps = rows_steps(party_body_rows(party));
     let mut baseline_step = centred_first_baseline(body_step, body_steps, lines.len());
     for (position, line) in lines.iter().enumerate() {
         draw_text(
             canvas,
             party_id.child("body").child("line").index(position),
             &line.text,
-            centered,
+            left_aligned,
             baseline_step,
             line.weight,
         );

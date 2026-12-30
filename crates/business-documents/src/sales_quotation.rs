@@ -131,7 +131,6 @@ impl SalesQuotation {
         let document = Panel::Details(DetailBox {
             key: "document",
             rows: vec![
-                DetailRow::given("quotation_number", "QUOTE NO.", &self.quotation_number),
                 DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
                 DetailRow::given("quotation_date", "DATE", &self.quotation_date),
                 DetailRow::given("valid_until", "VALID TO", &self.valid_until),

@@ -123,7 +123,6 @@ impl SalesOrder {
         let document = Panel::Details(DetailBox {
             key: "document",
             rows: vec![
-                DetailRow::given("order_number", "ORDER NO.", &self.order_number),
                 DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
                 DetailRow::given("order_date", "DATE", &self.order_date),
                 DetailRow::given("delivery_date", "DELIVERY", &self.delivery_date),
