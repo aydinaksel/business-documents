@@ -2,7 +2,7 @@ use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawIm
 
 use crate::page::{Page, Paper};
 use crate::problem::{DocumentProblem, Reason, parse_line};
-use crate::style::{CellKind, LINE_STEPS, TITLE, draw_cell, draw_text, uppercase};
+use crate::style::{LINE_STEPS, TITLE, draw_text, uppercase};
 
 pub(crate) const LETTERHEAD_STEPS: u16 = 12;
 const LETTERHEAD_SLOTS: u16 = 4;
@@ -120,14 +120,7 @@ impl Letterhead {
         &self.logo
     }
 
-    pub(crate) fn draw(
-        &self,
-        canvas: &mut Canvas,
-        page: Page,
-        logo: &Image,
-        title: &str,
-        with_rule: bool,
-    ) {
+    pub(crate) fn draw(&self, canvas: &mut Canvas, page: Page, logo: &Image, title: &str) {
         let letterhead_id = ElementId::root("letterhead");
         canvas.image(
             letterhead_id.child("logo"),
@@ -167,14 +160,6 @@ impl Letterhead {
             TITLE_BASELINE_STEP,
             TITLE,
         );
-        if with_rule {
-            draw_cell(
-                canvas,
-                letterhead_id.child("rule"),
-                Area::new(0, page.columns, LETTERHEAD_STEPS, 0),
-                CellKind::Frame,
-            );
-        }
     }
 }
 

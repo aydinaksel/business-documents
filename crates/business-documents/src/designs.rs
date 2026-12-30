@@ -100,7 +100,7 @@ fn party(name: &str, address_lines: &[&str]) -> PartyRecord {
 
 fn bill_to() -> PartyRecord {
     party(
-        "Pacific Coast Pool & Patio Inc",
+        "Natural Stone Online Limited",
         &["1245 Harbor Blvd", "Costa Mesa, CA 92626"],
     )
 }
@@ -482,14 +482,8 @@ fn write_the_sample_quotation_when_asked() {
     let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
     let letterhead = letterhead(Paper::UsLetter, logo);
     let quotation = sales_quotation_on(letterhead, Orientation::Landscape, SAMPLE_LINE_COUNT);
-    for (letterhead_rule, file_name) in [
-        (true, "sales_quotation_landscape.pdf"),
-        (false, "sales_quotation_landscape_without_rule.pdf"),
-    ] {
-        let mut description = quotation.description();
-        description.letterhead_rule = letterhead_rule;
-        std::fs::write(directory.join(file_name), description.render().unwrap()).unwrap();
-    }
+    let path = directory.join("sales_quotation_landscape.pdf");
+    std::fs::write(path, quotation.render().unwrap()).unwrap();
 }
 
 const LONGEST_TITLE_CHARACTERS: u16 = 16;
