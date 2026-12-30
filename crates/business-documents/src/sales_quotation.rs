@@ -312,7 +312,7 @@ pub(crate) mod tests {
     #[test]
     fn comments_with_more_lines_than_the_box_holds_are_refused() {
         let mut crowded = record(Vec::new());
-        crowded.comments = Some("ONE\nTWO\nTHREE\nFOUR\nFIVE\nSIX".to_string());
+        crowded.comments = Some("ONE\nTWO\nTHREE\nFOUR\nFIVE\nSIX\nSEVEN\nEIGHT".to_string());
         let problem = SalesQuotation::parse(&crowded, letterhead()).unwrap_err();
         assert_eq!(problem.field, "comments");
     }

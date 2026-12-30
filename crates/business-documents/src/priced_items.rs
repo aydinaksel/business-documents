@@ -6,11 +6,13 @@ use crate::formatting::QUANTITY_DECIMAL_PLACES;
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::sections::{FIGURE_CHARACTERS, FIGURE_COLUMNS, Figure, TotalRow, parse_figure};
-use crate::style::{CellKind, cell_characters, draw_cell, draw_text, uppercase};
+use crate::style::{
+    CellKind, LINE_STEPS, cell_characters, centred_first_baseline, draw_cell, draw_text,
+    text_block_steps, uppercase,
+};
 use crate::table::{Alignment, Column, PlacedColumn, TableLine, Width};
 
 pub(crate) const MINIMUM_ROW_STEPS: u16 = 5;
-const DESCRIPTION_LINE_STEPS: u16 = 2;
 pub(crate) const TOTAL_ROWS: usize = 5;
 
 const ITEM_CODE_COLUMNS: u16 = 13;
@@ -212,10 +214,8 @@ impl TableLine for PricedLine {
                 Weight::Regular,
             );
         }
-        let extra_description_steps = u16::try_from(self.description.line_count())
-            .unwrap_or(u16::MAX)
-            .saturating_sub(1);
-        let mut baseline_step = middle_baseline_step.saturating_sub(extra_description_steps);
+        let mut baseline_step =
+            centred_first_baseline(first_step, steps, self.description.line_count());
         let description_id = row_id.child(description.column.key).child("line");
         for (position, line) in self.description.lines().iter().enumerate() {
             draw_text(
@@ -226,17 +226,13 @@ impl TableLine for PricedLine {
                 baseline_step,
                 Weight::Regular,
             );
-            baseline_step = baseline_step.saturating_add(DESCRIPTION_LINE_STEPS);
+            baseline_step = baseline_step.saturating_add(LINE_STEPS);
         }
     }
 }
 
 fn row_steps(description_lines: usize) -> u16 {
-    u16::try_from(description_lines)
-        .unwrap_or(u16::MAX)
-        .saturating_mul(DESCRIPTION_LINE_STEPS)
-        .saturating_add(1)
-        .max(MINIMUM_ROW_STEPS)
+    text_block_steps(description_lines).max(MINIMUM_ROW_STEPS)
 }
 
 #[cfg(test)]

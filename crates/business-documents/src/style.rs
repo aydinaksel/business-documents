@@ -80,3 +80,20 @@ pub(crate) const GAP_COLUMNS: u16 = 4;
 pub(crate) fn uppercase(text: &str) -> String {
     text.to_uppercase()
 }
+
+pub(crate) const LINE_STEPS: u16 = 2;
+
+pub(crate) fn text_block_steps(line_count: usize) -> u16 {
+    u16::try_from(line_count)
+        .unwrap_or(u16::MAX)
+        .saturating_mul(LINE_STEPS)
+        .saturating_add(1)
+}
+
+pub(crate) fn centred_first_baseline(first_step: u16, steps: u16, line_count: usize) -> u16 {
+    let middle_baseline_step = first_step.saturating_add(steps.saturating_add(1) / 2);
+    let lines_above_middle = u16::try_from(line_count)
+        .unwrap_or(u16::MAX)
+        .saturating_sub(1);
+    middle_baseline_step.saturating_sub(lines_above_middle)
+}

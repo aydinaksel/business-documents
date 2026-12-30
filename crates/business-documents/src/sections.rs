@@ -8,8 +8,8 @@ use crate::formatting::{format_date, format_figure};
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, PADDING_COLUMNS, ROW_STEPS, cell_characters,
-    draw_cell, draw_text, uppercase,
+    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, LINE_STEPS, PADDING_COLUMNS, ROW_STEPS,
+    cell_characters, centred_first_baseline, draw_cell, draw_text, text_block_steps, uppercase,
 };
 
 const PARTY_MINIMUM_BODY_ROWS: usize = 3;
@@ -21,7 +21,7 @@ pub(crate) const FIGURE_CHARACTERS: usize = cell_characters(FIGURE_COLUMNS);
 
 const COMMENT_ROWS: u16 = 5;
 pub(crate) const COMMENTS_STEPS: u16 = ROW_STEPS.saturating_mul(COMMENT_ROWS);
-const MAXIMUM_COMMENT_LINES: usize = 5;
+const MAXIMUM_COMMENT_LINES: usize = 7;
 
 pub(crate) type DetailValue = FittedLine;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
@@ -288,7 +288,13 @@ pub struct PartyRecord {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Party {
-    lines: Vec<String>,
+    lines: Vec<PartyLine>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct PartyLine {
+    text: String,
+    weight: Weight,
 }
 
 impl Party {
@@ -298,20 +304,29 @@ impl Party {
         page: Page,
     ) -> Result<Self, DocumentProblem> {
         let line_characters = cell_characters(page.panel_columns);
-        let named = std::iter::once((format!("{field}.name"), record.name.as_str()));
+        let named = std::iter::once((format!("{field}.name"), record.name.as_str(), Weight::Bold));
         let addressed = record
             .address_lines
             .iter()
             .map(|line| line.trim())
             .filter(|line| !line.is_empty())
             .enumerate()
-            .map(|(index, line)| (format!("{field}.address_lines[{index}]"), line));
+            .map(|(index, line)| {
+                (
+                    format!("{field}.address_lines[{index}]"),
+                    line,
+                    Weight::Regular,
+                )
+            });
         let mut lines = Vec::new();
-        for (line_field, text) in named.chain(addressed) {
+        for (line_field, text, weight) in named.chain(addressed) {
             let wrapped =
                 FittedParagraph::wrap(&uppercase(text), line_characters, MAXIMUM_PARTY_LINES)
                     .map_err(|problem| DocumentProblem::new(line_field, Reason::Text(problem)))?;
-            lines.extend(wrapped.lines().iter().cloned());
+            lines.extend(wrapped.lines().iter().map(|wrapped_line| PartyLine {
+                text: wrapped_line.clone(),
+                weight,
+            }));
         }
         if lines.len() > MAXIMUM_PARTY_LINES {
             return Err(DocumentProblem::new(
@@ -327,9 +342,8 @@ impl Party {
 }
 
 fn party_body_rows(party: Option<&Party>) -> usize {
-    party
-        .map_or(0, |present| present.lines.len())
-        .max(PARTY_MINIMUM_BODY_ROWS)
+    let line_count = party.map_or(0, |present| present.lines.len());
+    usize::from(text_block_steps(line_count).div_ceil(ROW_STEPS)).max(PARTY_MINIMUM_BODY_ROWS)
 }
 
 pub(crate) fn party_steps(party: Option<&Party>) -> u16 {
@@ -378,17 +392,18 @@ pub(crate) fn draw_party(
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
-    let mut baseline_step = body_step.saturating_add(BASELINE_OFFSET_STEPS);
+    let body_steps = rows_steps(party_body_rows(party));
+    let mut baseline_step = centred_first_baseline(body_step, body_steps, lines.len());
     for (position, line) in lines.iter().enumerate() {
         draw_text(
             canvas,
             party_id.child("body").child("line").index(position),
-            line,
+            &line.text,
             centered,
             baseline_step,
-            Weight::Regular,
+            line.weight,
         );
-        baseline_step = baseline_step.saturating_add(ROW_STEPS);
+        baseline_step = baseline_step.saturating_add(LINE_STEPS);
     }
 }
 
@@ -491,7 +506,7 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, co
             baseline_step,
             Weight::Regular,
         );
-        baseline_step = baseline_step.saturating_add(ROW_STEPS);
+        baseline_step = baseline_step.saturating_add(LINE_STEPS);
     }
 }
 
