@@ -39,6 +39,7 @@ pub(crate) struct Page {
     pub(crate) columns: u16,
     pub(crate) footer_step: u16,
     pub(crate) panel_columns: u16,
+    pub(crate) detail_label_columns: u16,
     pub(crate) panels_across: u16,
     pub(crate) maximum_detail_rows: u16,
 }
@@ -50,13 +51,18 @@ impl Page {
             Orientation::Portrait => (short_side_mm, long_side_mm, PORTRAIT_MAXIMUM_DETAIL_ROWS),
             Orientation::Landscape => (long_side_mm, short_side_mm, LANDSCAPE_MAXIMUM_DETAIL_ROWS),
         };
-        let (panels_across, panel_columns, footer_step, centring_margin_mm): (u16, u16, u16, f32) =
-            match (paper, orientation) {
-                (Paper::A4, Orientation::Portrait) => (2, 48, 122, 15.0),
-                (Paper::A4, Orientation::Landscape) => (3, 48, 82, 11.7),
-                (Paper::UsLetter, Orientation::Portrait) => (2, 48, 114, 17.95),
-                (Paper::UsLetter, Orientation::Landscape) => (3, 44, 85, 13.7),
-            };
+        let (panels_across, panel_columns, detail_label_columns, footer_step, centring_margin_mm): (
+            u16,
+            u16,
+            u16,
+            u16,
+            f32,
+        ) = match (paper, orientation) {
+            (Paper::A4, Orientation::Portrait) => (2, 48, 24, 122, 15.0),
+            (Paper::A4, Orientation::Landscape) => (4, 35, 13, 82, 11.7),
+            (Paper::UsLetter, Orientation::Portrait) => (2, 48, 24, 114, 17.95),
+            (Paper::UsLetter, Orientation::Landscape) => (4, 32, 13, 85, 13.7),
+        };
         let columns = panel_columns
             .saturating_mul(panels_across)
             .saturating_add(GAP_COLUMNS.saturating_mul(panels_across.saturating_sub(1)));
@@ -72,6 +78,7 @@ impl Page {
             columns,
             footer_step,
             panel_columns,
+            detail_label_columns,
             panels_across,
             maximum_detail_rows,
         }

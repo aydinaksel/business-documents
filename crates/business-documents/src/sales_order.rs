@@ -111,15 +111,11 @@ impl SalesOrder {
                 [
                     DetailRow::optional(
                         "purchase_order_number",
-                        "PURCHASE ORDER NO.",
+                        "PO NO.",
                         self.purchase_order_number.as_ref(),
                     ),
-                    DetailRow::optional("salesperson", "SALESPERSON", self.salesperson.as_ref()),
-                    DetailRow::optional(
-                        "payment_terms",
-                        "PAYMENT TERMS",
-                        self.payment_terms.as_ref(),
-                    ),
+                    DetailRow::optional("salesperson", "SALES REP", self.salesperson.as_ref()),
+                    DetailRow::optional("payment_terms", "TERMS", self.payment_terms.as_ref()),
                 ],
                 &self.extra_details,
             ),
@@ -127,10 +123,10 @@ impl SalesOrder {
         let document = Panel::Details(DetailBox {
             key: "document",
             rows: vec![
-                DetailRow::given("order_number", "SALES ORDER NO.", &self.order_number),
-                DetailRow::given("customer_number", "CUSTOMER NO.", &self.customer_number),
-                DetailRow::given("order_date", "ORDER DATE", &self.order_date),
-                DetailRow::given("delivery_date", "DELIVERY DATE", &self.delivery_date),
+                DetailRow::given("order_number", "ORDER NO.", &self.order_number),
+                DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
+                DetailRow::given("order_date", "DATE", &self.order_date),
+                DetailRow::given("delivery_date", "DELIVERY", &self.delivery_date),
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
@@ -151,13 +147,7 @@ impl SalesOrder {
         });
         let header = match self.orientation {
             Orientation::Portrait => vec![vec![references, document], vec![bill_to, ship_to]],
-            Orientation::Landscape => {
-                vec![vec![
-                    references,
-                    document,
-                    Panel::Stack(vec![bill_to, ship_to]),
-                ]]
-            }
+            Orientation::Landscape => vec![vec![references, document, bill_to, ship_to]],
         };
         Description {
             page: self.page,

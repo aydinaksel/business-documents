@@ -12,15 +12,15 @@ use crate::sales_order::{SalesOrder, SalesOrderRecord};
 use crate::sales_quotation::tests::{EVERY_ORIENTATION, EVERY_PAPER};
 use crate::sales_quotation::{SalesQuotation, SalesQuotationRecord};
 use crate::sections::{DetailFieldRecord, PartyRecord};
-use crate::style::{GAP_STEPS, PADDING_COLUMNS};
+use crate::style::PADDING_COLUMNS;
 use crate::table::TableLine;
 
 const UPDATE_VARIABLE: &str = "UPDATE_DESIGNS";
 const SAMPLE_DIRECTORY_VARIABLE: &str = "SAMPLE_DIRECTORY";
 const DESIGN_PAPER: Paper = Paper::UsLetter;
-const DESIGN_LINE_COUNT: usize = 3;
+const DESIGN_LINE_COUNT: usize = 4;
 const MANY_LINES: usize = 40;
-const COMPARISON_LINE_COUNT: usize = 8;
+const SAMPLE_LINE_COUNT: usize = 8;
 const CHARACTER_WIDTH_MM: f64 = 1.8;
 const MEASUREMENT_TOLERANCE_MM: f64 = 0.001;
 const ONE_PIXEL_PNG: &[u8] = &[
@@ -454,56 +454,28 @@ fn x_of(svg: &str, id: &str) -> String {
     attribute(line, "x").unwrap().to_string()
 }
 
-fn y_of(svg: &str, id: &str) -> f64 {
-    let marker = format!(" id=\"{id}\"");
-    let line = svg.lines().find(|line| line.contains(&marker)).unwrap();
-    millimetres(line, "y")
-}
-
 #[test]
-fn stacked_parties_and_the_title_follow_the_page() {
+fn the_title_ends_at_the_right_edge_of_every_landscape_page() {
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
         let pages = sample_sales_order(paper, Orientation::Landscape, 1)
             .description()
             .render_svg()
             .unwrap();
-        let svg = &pages[0];
-        let title_x_mm: f64 = x_of(svg, "document.title").parse().unwrap();
-        assert!(
-            (title_x_mm - f64::from(page.grid.x_mm(page.columns))).abs()
-                < MEASUREMENT_TOLERANCE_MM * 10.0
-        );
-        assert_eq!(
-            x_of(svg, "parties.bill_to.heading.cell"),
-            x_of(svg, "parties.ship_to.heading.cell")
-        );
-        let bill_to_bottom_mm = y_of(svg, "parties.bill_to.body.cell")
-            + svg
-                .lines()
-                .find(|line| line.contains(" id=\"parties.bill_to.body.cell\""))
-                .map(|line| millimetres(line, "height"))
-                .unwrap();
-        let gap_mm = f64::from(page.grid.height_mm(GAP_STEPS));
-        assert!(
-            (y_of(svg, "parties.ship_to.heading.cell") - bill_to_bottom_mm - gap_mm).abs() < 0.001
-        );
+        let title_x_mm: f64 = x_of(&pages[0], "document.title").parse().unwrap();
+        let right_edge_mm = f64::from(page.grid.x_mm(page.columns));
+        assert!((title_x_mm - right_edge_mm).abs() < MEASUREMENT_TOLERANCE_MM * 10.0);
     }
 }
 
 #[test]
-fn write_the_orientation_comparison_when_asked() {
+fn write_the_sample_quotation_when_asked() {
     let Some(directory) = std::env::var_os(SAMPLE_DIRECTORY_VARIABLE) else {
         return;
     };
-    let directory = PathBuf::from(directory);
     let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
-    for (orientation, file_name) in [
-        (Orientation::Portrait, "sales_quotation_portrait.pdf"),
-        (Orientation::Landscape, "sales_quotation_landscape.pdf"),
-    ] {
-        let letterhead = letterhead(Paper::UsLetter, logo.clone());
-        let quotation = sales_quotation_on(letterhead, orientation, COMPARISON_LINE_COUNT);
-        std::fs::write(directory.join(file_name), quotation.render().unwrap()).unwrap();
-    }
+    let letterhead = letterhead(Paper::UsLetter, logo);
+    let quotation = sales_quotation_on(letterhead, Orientation::Landscape, SAMPLE_LINE_COUNT);
+    let path = PathBuf::from(directory).join("sales_quotation_landscape.pdf");
+    std::fs::write(path, quotation.render().unwrap()).unwrap();
 }

@@ -114,20 +114,16 @@ impl SalesQuotation {
                 [
                     DetailRow::optional(
                         "purchase_order_number",
-                        "PURCHASE ORDER NO.",
+                        "PO NO.",
                         self.purchase_order_number.as_ref(),
                     ),
                     DetailRow::optional(
                         "date_requested",
-                        "DATE REQUESTED",
+                        "REQUESTED",
                         self.date_requested.as_ref(),
                     ),
-                    DetailRow::optional("salesperson", "SALESPERSON", self.salesperson.as_ref()),
-                    DetailRow::optional(
-                        "payment_terms",
-                        "PAYMENT TERMS",
-                        self.payment_terms.as_ref(),
-                    ),
+                    DetailRow::optional("salesperson", "SALES REP", self.salesperson.as_ref()),
+                    DetailRow::optional("payment_terms", "TERMS", self.payment_terms.as_ref()),
                 ],
                 &self.extra_details,
             ),
@@ -135,10 +131,10 @@ impl SalesQuotation {
         let document = Panel::Details(DetailBox {
             key: "document",
             rows: vec![
-                DetailRow::given("quotation_number", "QUOTATION NO.", &self.quotation_number),
-                DetailRow::given("customer_number", "CUSTOMER NO.", &self.customer_number),
-                DetailRow::given("quotation_date", "QUOTATION DATE", &self.quotation_date),
-                DetailRow::given("valid_until", "VALID UNTIL", &self.valid_until),
+                DetailRow::given("quotation_number", "QUOTE NO.", &self.quotation_number),
+                DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
+                DetailRow::given("quotation_date", "DATE", &self.quotation_date),
+                DetailRow::given("valid_until", "VALID TO", &self.valid_until),
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
@@ -159,13 +155,7 @@ impl SalesQuotation {
         });
         let header = match self.orientation {
             Orientation::Portrait => vec![vec![references, document], vec![bill_to, ship_to]],
-            Orientation::Landscape => {
-                vec![vec![
-                    references,
-                    document,
-                    Panel::Stack(vec![bill_to, ship_to]),
-                ]]
-            }
+            Orientation::Landscape => vec![vec![references, document, bill_to, ship_to]],
         };
         Description {
             page: self.page,

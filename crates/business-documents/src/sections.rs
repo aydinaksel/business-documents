@@ -27,7 +27,7 @@ pub(crate) type DetailValue = FittedLine;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
 
 fn detail_label_columns(page: Page) -> u16 {
-    page.panel_columns.checked_div(2).unwrap_or(0)
+    page.detail_label_columns
 }
 
 fn detail_value_columns(page: Page) -> u16 {
