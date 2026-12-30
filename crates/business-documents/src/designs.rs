@@ -494,6 +494,11 @@ fn every_letterhead_block_fits_its_slot_on_every_landscape_page() {
     let block_columns = u16::try_from(crate::letterhead::LETTERHEAD_LINE_CHARACTERS).unwrap();
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
+        let number_columns = crate::sections::DetailValues::for_page(page).characters() * 3 / 2;
+        assert!(
+            number_columns <= usize::from(page.panel_columns),
+            "{paper:?}: the longest document number overflows the title slot"
+        );
         for slot in 1..4 {
             let first_column = page.panel_first_column(slot, 4);
             let next_first_column = page.panel_first_column(slot + 1, 4).max(page.columns);

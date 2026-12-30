@@ -2,6 +2,7 @@ use document_layout::{Area, Canvas, CellStyle, ElementId, Placement, Shade, Text
 
 pub(crate) const BODY_SIZE_MM: f32 = 3.0;
 pub(crate) const TITLE_SIZE_MM: f32 = 6.0;
+pub(crate) const DOCUMENT_NUMBER_SIZE_MM: f32 = 4.5;
 pub(crate) const PADDING_COLUMNS: u16 = 2;
 
 #[expect(
@@ -18,10 +19,10 @@ pub(crate) const fn cell_characters(columns: u16) -> usize {
 pub(crate) const ROW_STEPS: u16 = 3;
 pub(crate) const BASELINE_OFFSET_STEPS: u16 = 2;
 
-const LABEL_FILL: Shade = Shade(240);
+const LABEL_FILL: Shade = Shade(243);
 const EMPHASIS_FILL: Shade = Shade(220);
-const BORDER: Shade = Shade(140);
-const BORDER_WIDTH_MM: f32 = 0.2;
+const BORDER: Shade = Shade(170);
+const BORDER_WIDTH_MM: f32 = 0.15;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CellKind {
@@ -60,6 +61,12 @@ pub(crate) const fn body(weight: Weight) -> TextStyle {
 pub(crate) const TITLE: TextStyle = TextStyle {
     weight: Weight::Bold,
     size_mm: TITLE_SIZE_MM,
+    shade: Shade::BLACK,
+};
+
+pub(crate) const DOCUMENT_NUMBER: TextStyle = TextStyle {
+    weight: Weight::Bold,
+    size_mm: DOCUMENT_NUMBER_SIZE_MM,
     shade: Shade::BLACK,
 };
 

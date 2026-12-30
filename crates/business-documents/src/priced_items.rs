@@ -42,7 +42,7 @@ const DESCRIPTION: Column = Column {
     key: "description",
     width: Width::Fill,
     heading: "DESCRIPTION",
-    alignment: Alignment::Centered,
+    alignment: Alignment::Start,
 };
 const QUANTITY: Column = Column {
     key: "quantity",

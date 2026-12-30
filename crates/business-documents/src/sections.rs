@@ -8,8 +8,9 @@ use crate::formatting::{format_date, format_figure};
 use crate::page::Page;
 use crate::problem::{DocumentProblem, Reason, parse_line};
 use crate::style::{
-    BASELINE_OFFSET_STEPS, CellKind, GAP_COLUMNS, LINE_STEPS, PADDING_COLUMNS, ROW_STEPS,
-    cell_characters, centred_first_baseline, draw_cell, draw_text, text_block_steps, uppercase,
+    BASELINE_OFFSET_STEPS, CellKind, DOCUMENT_NUMBER, GAP_COLUMNS, LINE_STEPS, PADDING_COLUMNS,
+    ROW_STEPS, cell_characters, centred_first_baseline, draw_cell, draw_text, text_block_steps,
+    uppercase,
 };
 
 const PARTY_MINIMUM_BODY_ROWS: usize = 3;
@@ -75,6 +76,11 @@ impl DetailValues {
         Self {
             characters: cell_characters(detail_value_columns(page)),
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn characters(self) -> usize {
+        self.characters
     }
 
     pub(crate) fn text(self, field: &str, text: &str) -> Result<DetailValue, DocumentProblem> {
@@ -518,7 +524,20 @@ pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, co
     }
 }
 
-const PAGE_INDICATOR_BASELINE_STEP: u16 = 6;
+const DOCUMENT_NUMBER_BASELINE_STEP: u16 = 6;
+const PAGE_INDICATOR_BASELINE_STEP: u16 = 10;
+
+pub(crate) fn draw_document_number(canvas: &mut Canvas, page: Page, number: &str) {
+    canvas.text(
+        ElementId::root("document").child("number"),
+        number,
+        Placement::EndAt {
+            column: page.columns,
+        },
+        DOCUMENT_NUMBER_BASELINE_STEP,
+        DOCUMENT_NUMBER,
+    );
+}
 
 pub(crate) fn draw_page_indicator(
     canvas: &mut Canvas,
