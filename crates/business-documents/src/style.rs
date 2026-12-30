@@ -1,7 +1,7 @@
 use document_layout::{Area, Canvas, CellStyle, ElementId, Placement, Shade, TextStyle, Weight};
 
 pub(crate) const BODY_SIZE_MM: f32 = 3.0;
-pub(crate) const TITLE_SIZE_MM: f32 = 9.0;
+pub(crate) const TITLE_SIZE_MM: f32 = 6.0;
 pub(crate) const PADDING_COLUMNS: u16 = 2;
 
 #[expect(

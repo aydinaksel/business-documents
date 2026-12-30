@@ -70,6 +70,7 @@ pub(crate) struct Description<'content, Line> {
     pub(crate) page: Page,
     pub(crate) letterhead: &'content Letterhead,
     pub(crate) title: &'static str,
+    pub(crate) letterhead_rule: bool,
     pub(crate) number: &'content str,
     pub(crate) header: Vec<Vec<Panel<'content>>>,
     pub(crate) lines: &'content [Line],
@@ -106,7 +107,13 @@ impl<Line: TableLine> Description<'_, Line> {
         let mut first_line_position = 0;
         for (page_index, page_lines) in pages.into_iter().enumerate() {
             let mut canvas = builder.blank_page();
-            letterhead.draw(&mut canvas, self.page, &logo, self.title);
+            letterhead.draw(
+                &mut canvas,
+                self.page,
+                &logo,
+                self.title,
+                self.letterhead_rule,
+            );
             self.draw_header(&mut canvas, &plan);
             draw_table(
                 &mut canvas,

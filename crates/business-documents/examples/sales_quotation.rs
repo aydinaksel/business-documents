@@ -20,15 +20,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         paper: Paper::A4,
         logo_png: std::fs::read(logo_path)?,
         company_name: "EXAMPLE TRADING LTD".to_string(),
-        contact_lines: vec![
+        address_lines: vec![
             "1 EXAMPLE STREET".to_string(),
             "LONDON EC1A 1AA".to_string(),
-            "+44 20 7946 0000".to_string(),
-            "SALES@EXAMPLE.COM".to_string(),
+            "UNITED KINGDOM".to_string(),
         ],
-        registration_lines: vec![
+        identifier_lines: vec![
             "CO. NO. 01234567 ENGLAND & WALES".to_string(),
             "VAT NO. 123 4567 89".to_string(),
+            "+44 20 7946 0000".to_string(),
+            "SALES@EXAMPLE.COM".to_string(),
         ],
     })?;
     let quotation = SalesQuotation::parse(&sample_quotation()?, letterhead)?;

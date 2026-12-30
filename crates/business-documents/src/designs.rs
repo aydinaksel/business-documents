@@ -69,18 +69,16 @@ fn letterhead(paper: Paper, logo_png: Vec<u8>) -> Letterhead {
         paper,
         logo_png,
         company_name: "EXAMPLE TRADING LTD".to_string(),
-        contact_lines: vec![
-            "1 EXAMPLE STREET".to_string(),
-            "LONG BEACH, CA 90805".to_string(),
-            "+1 562-555-0100".to_string(),
-            "SALES@EXAMPLE.COM".to_string(),
+        address_lines: vec![
+            "1 Example Street".to_string(),
+            "Long Beach, CA 90805".to_string(),
+            "United States".to_string(),
         ],
-        registration_lines: vec![
-            "Co. No. 01234567 England & Wales".to_string(),
-            "VAT No. 123 4567 89".to_string(),
-            "EORI No. GB123456789000".to_string(),
-            "Reg. Office: 1 Example Street".to_string(),
-            "London EC1A 1AA, United Kingdom".to_string(),
+        identifier_lines: vec![
+            "Tel +1 562-555-0100".to_string(),
+            "sales@example.com".to_string(),
+            "www.example.com".to_string(),
+            "Resale No. SR-123-456789".to_string(),
         ],
     })
     .unwrap()
@@ -480,26 +478,43 @@ fn write_the_sample_quotation_when_asked() {
     let Some(directory) = std::env::var_os(SAMPLE_DIRECTORY_VARIABLE) else {
         return;
     };
+    let directory = PathBuf::from(directory);
     let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
     let letterhead = letterhead(Paper::UsLetter, logo);
     let quotation = sales_quotation_on(letterhead, Orientation::Landscape, SAMPLE_LINE_COUNT);
-    let path = PathBuf::from(directory).join("sales_quotation_landscape.pdf");
-    std::fs::write(path, quotation.render().unwrap()).unwrap();
+    for (letterhead_rule, file_name) in [
+        (true, "sales_quotation_landscape.pdf"),
+        (false, "sales_quotation_landscape_without_rule.pdf"),
+    ] {
+        let mut description = quotation.description();
+        description.letterhead_rule = letterhead_rule;
+        std::fs::write(directory.join(file_name), description.render().unwrap()).unwrap();
+    }
 }
 
 const LONGEST_TITLE_CHARACTERS: u16 = 16;
-const TITLE_COLUMNS_PER_CHARACTER: u16 = 3;
+const TITLE_COLUMNS_PER_CHARACTER: u16 = 2;
 
 #[test]
-fn the_registration_block_clears_the_longest_title_on_every_landscape_page() {
-    let title_columns = LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER;
+fn every_letterhead_block_fits_its_slot_on_every_landscape_page() {
+    let block_columns = u16::try_from(crate::letterhead::LETTERHEAD_LINE_CHARACTERS).unwrap();
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
-        let title_first_column = page.columns - title_columns;
-        assert!(
-            crate::letterhead::REGISTRATION_END_COLUMN + crate::style::GAP_COLUMNS
-                <= title_first_column,
-            "{paper:?}: the registration block runs into the title"
-        );
+        for slot in 1..4 {
+            let first_column = page.panel_first_column(slot, 4);
+            let next_first_column = page.panel_first_column(slot + 1, 4).max(page.columns);
+            if slot < 3 {
+                assert!(
+                    first_column + block_columns <= page.panel_first_column(slot + 1, 4),
+                    "{paper:?}: letterhead slot {slot} overflows into the next"
+                );
+            } else {
+                assert!(
+                    LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER
+                        <= next_first_column - first_column,
+                    "{paper:?}: the longest title overflows its slot"
+                );
+            }
+        }
     }
 }

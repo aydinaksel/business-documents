@@ -153,6 +153,7 @@ impl SalesOrder {
             page: self.page,
             letterhead: &self.letterhead,
             title: TITLE,
+            letterhead_rule: true,
             number: self.order_number.as_str(),
             header,
             lines: self.items.lines(),
