@@ -59,7 +59,7 @@ impl Page {
             f32,
         ) = match (paper, orientation) {
             (Paper::A4, Orientation::Portrait) => (2, 48, 24, 122, 15.0),
-            (Paper::A4, Orientation::Landscape) => (4, 35, 13, 82, 11.7),
+            (Paper::A4, Orientation::Landscape) => (4, 33, 13, 82, 18.9),
             (Paper::UsLetter, Orientation::Portrait) => (2, 48, 24, 114, 17.95),
             (Paper::UsLetter, Orientation::Landscape) => (4, 32, 13, 85, 13.7),
         };

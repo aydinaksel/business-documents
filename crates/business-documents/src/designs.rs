@@ -484,6 +484,14 @@ fn write_the_sample_quotation_when_asked() {
     let quotation = sales_quotation_on(letterhead, Orientation::Landscape, SAMPLE_LINE_COUNT);
     let path = directory.join("sales_quotation_landscape.pdf");
     std::fs::write(path, quotation.render().unwrap()).unwrap();
+    let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
+    let a4 = sales_quotation_on(
+        crate::designs::letterhead(Paper::A4, logo),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    let a4_path = directory.join("sales_quotation_landscape_a4.pdf");
+    std::fs::write(a4_path, a4.render().unwrap()).unwrap();
 }
 
 const LONGEST_TITLE_CHARACTERS: u16 = 16;
