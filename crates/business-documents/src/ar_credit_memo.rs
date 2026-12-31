@@ -7,7 +7,9 @@ use crate::priced_document::{BILL_TO, DocumentRows, PricedDocument, SHIP_TO, Sha
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "CREDIT MEMO";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -37,10 +39,10 @@ pub struct ArCreditMemo {
     credit_memo_number: DetailValue,
     customer_number: DetailValue,
     credit_memo_date: DetailValue,
-    purchase_order_number: Option<DetailValue>,
-    salesperson: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
-    invoice_number: Option<DetailValue>,
+    purchase_order_number: Option<WrappedDetailValue>,
+    salesperson: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
+    invoice_number: Option<WrappedDetailValue>,
 }
 
 impl ArCreditMemo {
@@ -71,22 +73,26 @@ impl ArCreditMemo {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            credit_memo_number: values.text("credit_memo_number", &record.credit_memo_number)?,
-            customer_number: values.text("customer_number", &record.customer_number)?,
-            credit_memo_date: values.date("credit_memo_date", record.credit_memo_date)?,
-            purchase_order_number: values.optional_text(
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            credit_memo_number: document.text("credit_memo_number", &record.credit_memo_number)?,
+            customer_number: document.text("customer_number", &record.customer_number)?,
+            credit_memo_date: document.date("credit_memo_date", record.credit_memo_date)?,
+            purchase_order_number: references.optional_wrapped_text(
                 "purchase_order_number",
                 record.purchase_order_number.as_deref(),
             )?,
-            salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            invoice_number: values
-                .optional_text("invoice_number", record.invoice_number.as_deref())?,
+            salesperson: references
+                .optional_wrapped_text("salesperson", record.salesperson.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
+            invoice_number: references
+                .optional_wrapped_text("invoice_number", record.invoice_number.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -113,7 +119,7 @@ impl ArCreditMemo {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

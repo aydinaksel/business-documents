@@ -85,7 +85,7 @@ impl TryFrom<LetterheadRecord> for Letterhead {
 
 fn slot_first_column(page: Page, slot: u16) -> u16 {
     let slots = page.panels_across.min(LETTERHEAD_SLOTS);
-    page.panel_first_column(slot.min(slots.saturating_sub(1)), slots)
+    page.panel_first_column(slot.min(slots.saturating_sub(1)))
 }
 
 fn draw_block<'line>(

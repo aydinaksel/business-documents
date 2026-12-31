@@ -12,7 +12,7 @@ use crate::provenance::Provenance;
 use crate::renderer::{Closing, ClosingBlock, Description, Panel};
 use crate::sections::{
     DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, PartyRecord,
-    SIGNATURE_SLOTS, parse_comments, parse_extra_details, rows_with_extras,
+    SIGNATURE_SLOTS, WrappedDetailValue, parse_comments, parse_extra_details, rows_with_extras,
 };
 use crate::table::ColumnHeading;
 
@@ -49,9 +49,9 @@ pub struct PackingList {
     customer_number: DetailValue,
     document_date: DetailValue,
     ship_date: DetailValue,
-    warehouse: DetailValue,
-    purchase_order_number: Option<DetailValue>,
-    salesperson: Option<DetailValue>,
+    warehouse: WrappedDetailValue,
+    purchase_order_number: Option<WrappedDetailValue>,
+    salesperson: Option<WrappedDetailValue>,
     total_crates: DetailValue,
     total_pieces: DetailValue,
     total_weight: DetailValue,
@@ -76,24 +76,27 @@ impl PackingList {
         orientation: Orientation,
     ) -> Result<Self, DocumentProblem> {
         let page = Page::new(letterhead.paper(), orientation);
-        let values = DetailValues::for_page(page);
+        let references = DetailValues::for_reference_panel(page);
+        let document = DetailValues::for_document_panel(page);
         let items = PackedItems::parse("items", &record.lines, record.weight_unit, page)?;
         let [total_crates, total_pieces, total_weight] = items.totals();
-        Ok(Self {
+        let parsed = Self {
             provenance: Provenance::parse(record.generated_at, record.source_reference.as_deref())?,
-            packing_list_number: values.text("packing_list_number", &record.packing_list_number)?,
-            customer_number: values.text("customer_number", &record.customer_number)?,
-            document_date: values.date("document_date", record.document_date)?,
-            ship_date: values.date("ship_date", record.ship_date)?,
-            warehouse: values.text("warehouse", &record.warehouse)?,
-            purchase_order_number: values.optional_text(
+            packing_list_number: document
+                .text("packing_list_number", &record.packing_list_number)?,
+            customer_number: document.text("customer_number", &record.customer_number)?,
+            document_date: document.date("document_date", record.document_date)?,
+            ship_date: references.date("ship_date", record.ship_date)?,
+            warehouse: references.wrapped_text("warehouse", &record.warehouse)?,
+            purchase_order_number: references.optional_wrapped_text(
                 "purchase_order_number",
                 record.purchase_order_number.as_deref(),
             )?,
-            salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
-            total_crates: values.text("items.total_crates", total_crates)?,
-            total_pieces: values.text("items.total_pieces", total_pieces)?,
-            total_weight: values.text("items.total_weight", total_weight)?,
+            salesperson: references
+                .optional_wrapped_text("salesperson", record.salesperson.as_deref())?,
+            total_crates: document.text("items.total_crates", total_crates)?,
+            total_pieces: document.text("items.total_pieces", total_pieces)?,
+            total_weight: document.text("items.total_weight", total_weight)?,
             weight_heading: format!("WEIGHT ({})", record.weight_unit.code()),
             extra_details: parse_extra_details(
                 "extra_details",
@@ -118,7 +121,9 @@ impl PackingList {
             letterhead,
             orientation,
             page,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {

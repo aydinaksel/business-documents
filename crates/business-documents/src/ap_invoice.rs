@@ -7,7 +7,9 @@ use crate::priced_document::{DocumentRows, PricedDocument, SHIP_TO, SharedRecord
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "A/P INVOICE";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -38,9 +40,9 @@ pub struct ApInvoice {
     vendor_number: DetailValue,
     invoice_date: DetailValue,
     due_date: DetailValue,
-    vendor_contact: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
-    vendor_reference: Option<DetailValue>,
+    vendor_contact: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
+    vendor_reference: Option<WrappedDetailValue>,
 }
 
 impl ApInvoice {
@@ -71,20 +73,23 @@ impl ApInvoice {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            invoice_number: values.text("invoice_number", &record.invoice_number)?,
-            vendor_number: values.text("vendor_number", &record.vendor_number)?,
-            invoice_date: values.date("invoice_date", record.invoice_date)?,
-            due_date: values.date("due_date", record.due_date)?,
-            vendor_contact: values
-                .optional_text("vendor_contact", record.vendor_contact.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            vendor_reference: values
-                .optional_text("vendor_reference", record.vendor_reference.as_deref())?,
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            invoice_number: document.text("invoice_number", &record.invoice_number)?,
+            vendor_number: references.text("vendor_number", &record.vendor_number)?,
+            invoice_date: document.date("invoice_date", record.invoice_date)?,
+            due_date: document.date("due_date", record.due_date)?,
+            vendor_contact: references
+                .optional_wrapped_text("vendor_contact", record.vendor_contact.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
+            vendor_reference: references
+                .optional_wrapped_text("vendor_reference", record.vendor_reference.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -111,7 +116,7 @@ impl ApInvoice {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

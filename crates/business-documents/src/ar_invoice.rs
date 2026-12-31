@@ -7,7 +7,9 @@ use crate::priced_document::{BILL_TO, DocumentRows, PricedDocument, SHIP_TO, Sha
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "INVOICE";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -39,10 +41,10 @@ pub struct ArInvoice {
     customer_number: DetailValue,
     invoice_date: DetailValue,
     due_date: DetailValue,
-    purchase_order_number: Option<DetailValue>,
-    salesperson: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
-    country_of_origin: Option<DetailValue>,
+    purchase_order_number: Option<WrappedDetailValue>,
+    salesperson: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
+    country_of_origin: Option<WrappedDetailValue>,
 }
 
 impl ArInvoice {
@@ -73,23 +75,27 @@ impl ArInvoice {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            invoice_number: values.text("invoice_number", &record.invoice_number)?,
-            customer_number: values.text("customer_number", &record.customer_number)?,
-            invoice_date: values.date("invoice_date", record.invoice_date)?,
-            due_date: values.date("due_date", record.due_date)?,
-            purchase_order_number: values.optional_text(
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            invoice_number: document.text("invoice_number", &record.invoice_number)?,
+            customer_number: document.text("customer_number", &record.customer_number)?,
+            invoice_date: document.date("invoice_date", record.invoice_date)?,
+            due_date: document.date("due_date", record.due_date)?,
+            purchase_order_number: references.optional_wrapped_text(
                 "purchase_order_number",
                 record.purchase_order_number.as_deref(),
             )?,
-            salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            country_of_origin: values
-                .optional_text("country_of_origin", record.country_of_origin.as_deref())?,
+            salesperson: references
+                .optional_wrapped_text("salesperson", record.salesperson.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
+            country_of_origin: references
+                .optional_wrapped_text("country_of_origin", record.country_of_origin.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -121,7 +127,7 @@ impl ArInvoice {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

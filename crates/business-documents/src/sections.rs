@@ -23,16 +23,18 @@ const COMMENT_ROWS: u16 = 5;
 pub(crate) const COMMENTS_STEPS: u16 = ROW_STEPS.saturating_mul(COMMENT_ROWS);
 const MAXIMUM_COMMENT_LINES: usize = 7;
 
+const MAXIMUM_DETAIL_LINES: usize = 3;
+
 pub(crate) type DetailValue = FittedLine;
+pub(crate) type WrappedDetailValue = FittedParagraph;
 pub(crate) type Figure = LineText<FIGURE_CHARACTERS>;
 
 fn detail_label_columns(page: Page) -> u16 {
     page.detail_label_columns
 }
 
-fn detail_value_columns(page: Page) -> u16 {
-    page.panel_columns
-        .saturating_sub(detail_label_columns(page))
+fn value_columns(page: Page, panel_columns: u16) -> u16 {
+    panel_columns.saturating_sub(detail_label_columns(page))
 }
 
 pub(crate) fn detail_label_characters(page: Page) -> usize {
@@ -45,7 +47,7 @@ pub(crate) fn slots_columns(page: Page, slots: u16) -> u16 {
         .saturating_add(GAP_COLUMNS.saturating_mul(slots.saturating_sub(1)))
 }
 
-fn comment_columns(page: Page, closing_slots: u16) -> u16 {
+pub(crate) fn comment_columns(page: Page, closing_slots: u16) -> u16 {
     page.columns
         .saturating_sub(slots_columns(page, closing_slots))
         .saturating_sub(GAP_COLUMNS)
@@ -78,9 +80,15 @@ pub(crate) struct DetailValues {
 }
 
 impl DetailValues {
-    pub(crate) fn for_page(page: Page) -> Self {
+    pub(crate) fn for_reference_panel(page: Page) -> Self {
         Self {
-            characters: cell_characters(detail_value_columns(page)),
+            characters: cell_characters(value_columns(page, page.reference_panel_columns)),
+        }
+    }
+
+    pub(crate) fn for_document_panel(page: Page) -> Self {
+        Self {
+            characters: cell_characters(value_columns(page, page.document_panel_columns)),
         }
     }
 
@@ -93,14 +101,23 @@ impl DetailValues {
         fit(field, text, self.characters)
     }
 
-    pub(crate) fn optional_text(
+    pub(crate) fn wrapped_text(
+        self,
+        field: &str,
+        text: &str,
+    ) -> Result<WrappedDetailValue, DocumentProblem> {
+        FittedParagraph::wrap_whole_words(&uppercase(text), self.characters, MAXIMUM_DETAIL_LINES)
+            .map_err(|problem| DocumentProblem::new(field, Reason::Text(problem)))
+    }
+
+    pub(crate) fn optional_wrapped_text(
         self,
         field: &str,
         text: Option<&str>,
-    ) -> Result<Option<DetailValue>, DocumentProblem> {
+    ) -> Result<Option<WrappedDetailValue>, DocumentProblem> {
         match text.map(str::trim) {
             None | Some("") => Ok(None),
-            Some(present) => self.text(field, present).map(Some),
+            Some(present) => self.wrapped_text(field, present).map(Some),
         }
     }
 
@@ -126,7 +143,7 @@ pub struct DetailFieldRecord {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DetailField {
     label: FittedLine,
-    value: DetailValue,
+    value: WrappedDetailValue,
 }
 
 impl DetailField {
@@ -134,7 +151,7 @@ impl DetailField {
         DetailRow {
             key: RowKey::Extra(position),
             label: self.label.as_str(),
-            value: Some(self.value.as_str()),
+            value: self.value.printed_lines(),
         }
     }
 }
@@ -153,7 +170,7 @@ pub(crate) fn parse_extra_details(
             Reason::TooManyRows { rows, maximum },
         ));
     }
-    let values = DetailValues::for_page(page);
+    let values = DetailValues::for_reference_panel(page);
     records
         .iter()
         .enumerate()
@@ -164,7 +181,7 @@ pub(crate) fn parse_extra_details(
                     &record.label,
                     detail_label_characters(page),
                 )?,
-                value: values.text(&format!("{field}[{index}].value"), &record.value)?,
+                value: values.wrapped_text(&format!("{field}[{index}].value"), &record.value)?,
             })
         })
         .collect()
@@ -200,30 +217,54 @@ impl RowKey {
     }
 }
 
+pub(crate) trait PrintedLines {
+    fn printed_lines(&self) -> Vec<&str>;
+}
+
+impl PrintedLines for DetailValue {
+    fn printed_lines(&self) -> Vec<&str> {
+        vec![self.as_str()]
+    }
+}
+
+impl PrintedLines for WrappedDetailValue {
+    fn printed_lines(&self) -> Vec<&str> {
+        self.lines().iter().map(String::as_str).collect()
+    }
+}
+
 pub(crate) struct DetailRow<'value> {
     pub(crate) key: RowKey,
     pub(crate) label: &'value str,
-    pub(crate) value: Option<&'value str>,
+    pub(crate) value: Vec<&'value str>,
 }
 
 impl<'value> DetailRow<'value> {
-    pub(crate) fn given(key: &'static str, label: &'value str, value: &'value DetailValue) -> Self {
+    fn rows(&self) -> usize {
+        usize::from(text_block_steps(self.value.len()).div_ceil(ROW_STEPS)).max(1)
+    }
+
+    pub(crate) fn given(
+        key: &'static str,
+        label: &'value str,
+        value: &'value impl PrintedLines,
+    ) -> Self {
         Self {
             key: RowKey::Named(key),
             label,
-            value: Some(value.as_str()),
+            value: value.printed_lines(),
         }
     }
 
     pub(crate) fn optional(
         key: &'static str,
         label: &'value str,
-        value: Option<&'value DetailValue>,
+        value: Option<&'value impl PrintedLines>,
     ) -> Self {
         Self {
             key: RowKey::Named(key),
             label,
-            value: value.map(FittedLine::as_str),
+            value: value.map(PrintedLines::printed_lines).unwrap_or_default(),
         }
     }
 }
@@ -233,9 +274,19 @@ pub(crate) struct DetailBox<'value> {
     pub(crate) rows: Vec<DetailRow<'value>>,
 }
 
+impl DetailBox<'_> {
+    pub(crate) fn row_count(&self) -> usize {
+        self.rows
+            .iter()
+            .map(DetailRow::rows)
+            .fold(0, usize::saturating_add)
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Slot {
     pub(crate) first_column: u16,
+    pub(crate) columns: u16,
     pub(crate) first_step: u16,
     pub(crate) steps: u16,
 }
@@ -248,29 +299,30 @@ pub(crate) fn draw_details(
 ) {
     let Slot {
         first_column,
+        columns,
         first_step,
         steps,
     } = slot;
     let box_id = ElementId::root("details").child(detail_box.key);
     let label_columns = detail_label_columns(page);
     let value_first_column = first_column.saturating_add(label_columns);
-    let value_columns = detail_value_columns(page);
+    let value_columns = value_columns(page, columns);
     let mut row_step = first_step;
     for row in &detail_box.rows {
         let row_id = row.key.id(&box_id);
         let label_id = row_id.child("label");
         let value_id = row_id.child("value");
-        let baseline_step = row_step.saturating_add(BASELINE_OFFSET_STEPS);
+        let row_steps = rows_steps(row.rows());
         draw_cell(
             canvas,
             label_id.child("cell"),
-            Area::new(first_column, label_columns, row_step, ROW_STEPS),
+            Area::new(first_column, label_columns, row_step, row_steps),
             CellKind::Label,
         );
         draw_cell(
             canvas,
             value_id.child("cell"),
-            Area::new(value_first_column, value_columns, row_step, ROW_STEPS),
+            Area::new(value_first_column, value_columns, row_step, row_steps),
             CellKind::Value,
         );
         draw_text(
@@ -280,14 +332,20 @@ pub(crate) fn draw_details(
             Placement::StartAt {
                 column: first_column.saturating_add(PADDING_COLUMNS),
             },
-            baseline_step,
+            centred_first_baseline(row_step, row_steps, 1),
             Weight::Bold,
         );
-        if let Some(value) = row.value {
+        let mut baseline_step = centred_first_baseline(row_step, row_steps, row.value.len());
+        for (position, line) in row.value.iter().enumerate() {
+            let line_id = if row.value.len() == 1 {
+                value_id.child("text")
+            } else {
+                value_id.child("line").index(position)
+            };
             draw_text(
                 canvas,
-                value_id.child("text"),
-                value,
+                line_id,
+                line,
                 Placement::EndAt {
                     column: value_first_column
                         .saturating_add(value_columns)
@@ -296,8 +354,9 @@ pub(crate) fn draw_details(
                 baseline_step,
                 Weight::Regular,
             );
+            baseline_step = baseline_step.saturating_add(LINE_STEPS);
         }
-        row_step = row_step.saturating_add(ROW_STEPS);
+        row_step = row_step.saturating_add(row_steps);
     }
     let mut blank_position = 0;
     while row_step.saturating_add(ROW_STEPS) <= first_step.saturating_add(steps) {
@@ -391,7 +450,6 @@ pub(crate) fn party_steps(party: Option<&Party>) -> u16 {
 
 pub(crate) fn draw_party(
     canvas: &mut Canvas,
-    page: Page,
     slot: Slot,
     key: &'static str,
     heading: &str,
@@ -399,6 +457,7 @@ pub(crate) fn draw_party(
 ) {
     let Slot {
         first_column,
+        columns,
         first_step,
         steps,
     } = slot;
@@ -414,7 +473,7 @@ pub(crate) fn draw_party(
     draw_cell(
         canvas,
         heading_id.child("cell"),
-        Area::new(first_column, page.panel_columns, first_step, ROW_STEPS),
+        Area::new(first_column, columns, first_step, ROW_STEPS),
         CellKind::Label,
     );
     draw_text(
@@ -428,7 +487,7 @@ pub(crate) fn draw_party(
     draw_cell(
         canvas,
         party_id.child("body").child("cell"),
-        Area::new(first_column, page.panel_columns, body_step, body_steps),
+        Area::new(first_column, columns, body_step, body_steps),
         CellKind::Frame,
     );
     let lines = party.map_or(&[][..], |present| present.lines.as_slice());
@@ -491,7 +550,7 @@ pub(crate) fn draw_totals(canvas: &mut Canvas, page: Page, first_step: u16, rows
             value_id.child("cell"),
             Area::new(
                 value_first_column,
-                detail_value_columns(page),
+                value_columns(page, page.panel_columns),
                 row_step,
                 ROW_STEPS,
             ),
@@ -539,20 +598,9 @@ pub(crate) fn parse_comments(
     }
 }
 
-pub(crate) fn draw_comments(
-    canvas: &mut Canvas,
-    page: Page,
-    slot: Slot,
-    closing_slots: u16,
-    comments: &[String],
-) {
+pub(crate) fn draw_comments(canvas: &mut Canvas, slot: Slot, comments: &[String]) {
     let first_step = slot.first_step;
-    let area = Area::new(
-        slot.first_column,
-        comment_columns(page, closing_slots),
-        first_step,
-        slot.steps,
-    );
+    let area = Area::new(slot.first_column, slot.columns, first_step, slot.steps);
     let comments_id = ElementId::root("comments");
     draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
     let placement = Placement::StartAt {
@@ -631,8 +679,7 @@ pub(crate) fn draw_signatures(canvas: &mut Canvas, page: Page, first_step: u16) 
     let signatures_id = ElementId::root("signatures");
     let first_slot = page.panels_across.saturating_sub(SIGNATURE_SLOTS);
     for (offset, fields) in (0..).zip(SIGNATURE_FIELDS) {
-        let first_column =
-            page.panel_first_column(first_slot.saturating_add(offset), page.panels_across);
+        let first_column = page.panel_first_column(first_slot.saturating_add(offset));
         let mut field_step = first_step;
         for (key, label) in fields {
             let field_id = signatures_id.child(key);

@@ -115,6 +115,25 @@ impl FittedParagraph {
         wrap_text(text, line_characters, maximum_lines).map(|lines| Self { lines })
     }
 
+    pub fn wrap_whole_words(
+        text: &str,
+        line_characters: usize,
+        maximum_lines: usize,
+    ) -> Result<Self, TextProblem> {
+        let longest_word_characters = text
+            .split_whitespace()
+            .map(|word| word.chars().count())
+            .max()
+            .unwrap_or(0);
+        if longest_word_characters > line_characters {
+            return Err(TextProblem::TooLong {
+                characters: longest_word_characters,
+                maximum: line_characters,
+            });
+        }
+        Self::wrap(text, line_characters, maximum_lines)
+    }
+
     #[must_use]
     pub fn lines(&self) -> &[String] {
         &self.lines
@@ -240,7 +259,7 @@ fn split_long_word(word: &str, line_characters: usize) -> Vec<String> {
 mod tests {
     use proptest::prelude::{prop_assert, prop_assert_eq, proptest};
 
-    use super::{LineText, TextProblem, WrappedText};
+    use super::{FittedParagraph, LineText, TextProblem, WrappedText};
 
     #[test]
     fn line_text_trims_and_accepts_text_that_fits() {
@@ -283,6 +302,19 @@ mod tests {
     fn wrapped_text_splits_words_longer_than_a_line() {
         let text = WrappedText::<4, 5>::try_from("ABCDEFGHIJ").unwrap();
         assert_eq!(text.lines(), ["ABCD", "EFGH", "IJ"]);
+    }
+
+    #[test]
+    fn whole_words_wrap_at_spaces_and_are_never_split() {
+        let several = FittedParagraph::wrap_whole_words("47396; 48012; 48013;", 14, 3).unwrap();
+        assert_eq!(several.lines(), ["47396; 48012;", "48013;"]);
+        assert_eq!(
+            FittedParagraph::wrap_whole_words("NO ABB2026000000006", 14, 3),
+            Err(TextProblem::TooLong {
+                characters: 16,
+                maximum: 14
+            })
+        );
     }
 
     #[test]

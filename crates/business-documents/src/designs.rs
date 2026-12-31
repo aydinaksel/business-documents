@@ -920,19 +920,20 @@ fn every_letterhead_block_fits_its_slot_on_every_landscape_page() {
     let block_columns = u16::try_from(crate::letterhead::LETTERHEAD_LINE_CHARACTERS).unwrap();
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
-        let number_columns = crate::sections::DetailValues::for_page(page).characters() * 3 / 2;
+        let number_columns =
+            crate::sections::DetailValues::for_document_panel(page).characters() * 3 / 2;
         assert!(
             number_columns <= usize::from(page.panel_columns),
             "{paper:?}: the longest document number overflows the title slot"
         );
         for slot in 1..3 {
-            let block_end = page.panel_first_column(slot, 4) + padding + block_columns;
+            let block_end = page.panel_first_column(slot) + padding + block_columns;
             assert!(
-                block_end <= page.panel_first_column(slot + 1, 4),
+                block_end <= page.panel_first_column(slot + 1),
                 "{paper:?}: letterhead slot {slot} overflows into the next"
             );
         }
-        let identifiers_end = page.panel_first_column(2, 4) + padding + block_columns;
+        let identifiers_end = page.panel_first_column(2) + padding + block_columns;
         let title_start =
             page.columns - padding - LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER;
         assert!(

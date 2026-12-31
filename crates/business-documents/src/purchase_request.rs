@@ -7,7 +7,9 @@ use crate::priced_document::{DocumentRows, PricedDocument, SHIP_TO, SharedRecord
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "PURCHASE REQUEST";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -33,8 +35,8 @@ pub struct PurchaseRequestRecord {
 pub struct PurchaseRequest {
     shared: PricedDocument,
     request_number: DetailValue,
-    requester: DetailValue,
-    department: Option<DetailValue>,
+    requester: WrappedDetailValue,
+    department: Option<WrappedDetailValue>,
     request_date: DetailValue,
     required_date: DetailValue,
     valid_until: Option<DetailValue>,
@@ -65,16 +67,20 @@ impl PurchaseRequest {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            request_number: values.text("request_number", &record.request_number)?,
-            requester: values.text("requester", &record.requester)?,
-            department: values.optional_text("department", record.department.as_deref())?,
-            request_date: values.date("request_date", record.request_date)?,
-            required_date: values.date("required_date", record.required_date)?,
-            valid_until: values.optional_date("valid_until", record.valid_until)?,
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            request_number: document.text("request_number", &record.request_number)?,
+            requester: references.wrapped_text("requester", &record.requester)?,
+            department: references
+                .optional_wrapped_text("department", record.department.as_deref())?,
+            request_date: document.date("request_date", record.request_date)?,
+            required_date: document.date("required_date", record.required_date)?,
+            valid_until: document.optional_date("valid_until", record.valid_until)?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -96,7 +102,7 @@ impl PurchaseRequest {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

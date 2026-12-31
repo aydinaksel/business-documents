@@ -7,7 +7,9 @@ use crate::priced_document::{BILL_TO, DocumentRows, PricedDocument, SHIP_TO, Sha
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "SALES QUOTATION";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -40,11 +42,11 @@ pub struct SalesQuotation {
     customer_number: DetailValue,
     quotation_date: DetailValue,
     valid_until: DetailValue,
-    buyer: Option<DetailValue>,
-    purchase_order_number: Option<DetailValue>,
+    buyer: Option<WrappedDetailValue>,
+    purchase_order_number: Option<WrappedDetailValue>,
     date_requested: Option<DetailValue>,
-    salesperson: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
+    salesperson: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
 }
 
 impl SalesQuotation {
@@ -75,23 +77,27 @@ impl SalesQuotation {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            quotation_number: values.text("quotation_number", &record.quotation_number)?,
-            customer_number: values.text("customer_number", &record.customer_number)?,
-            quotation_date: values.date("quotation_date", record.quotation_date)?,
-            valid_until: values.date("valid_until", record.valid_until)?,
-            buyer: values.optional_text("buyer", record.buyer.as_deref())?,
-            purchase_order_number: values.optional_text(
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            quotation_number: document.text("quotation_number", &record.quotation_number)?,
+            customer_number: document.text("customer_number", &record.customer_number)?,
+            quotation_date: document.date("quotation_date", record.quotation_date)?,
+            valid_until: document.date("valid_until", record.valid_until)?,
+            buyer: document.optional_wrapped_text("buyer", record.buyer.as_deref())?,
+            purchase_order_number: references.optional_wrapped_text(
                 "purchase_order_number",
                 record.purchase_order_number.as_deref(),
             )?,
-            date_requested: values.optional_date("date_requested", record.date_requested)?,
-            salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
+            date_requested: references.optional_date("date_requested", record.date_requested)?,
+            salesperson: references
+                .optional_wrapped_text("salesperson", record.salesperson.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -119,7 +125,7 @@ impl SalesQuotation {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
                 DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
             ],
@@ -260,6 +266,73 @@ pub(crate) mod tests {
         }];
         let problem = SalesQuotation::parse(&record(wide), letterhead()).unwrap_err();
         assert_eq!(problem.field, "extra_details[0].label");
+    }
+
+    #[test]
+    fn a_reference_box_value_of_twenty_characters_stays_on_one_line() {
+        for paper in EVERY_PAPER {
+            let mut long = record(Vec::new());
+            long.purchase_order_number = Some("ABB20260000000101234".to_string());
+            let quotation = SalesQuotation::parse(&long, letterhead_on(paper)).unwrap();
+            let number = quotation.purchase_order_number.unwrap();
+            assert_eq!(number.lines(), ["ABB20260000000101234"], "{paper:?}");
+        }
+    }
+
+    #[test]
+    fn several_purchase_orders_wrap_between_numbers() {
+        let mut several = record(Vec::new());
+        several.purchase_order_number = Some("47396; 48012; 48013; 48032.".to_string());
+        let quotation = SalesQuotation::parse(&several, letterhead()).unwrap();
+        let numbers = quotation.purchase_order_number.unwrap();
+        assert_eq!(numbers.lines(), ["47396; 48012; 48013;", "48032."]);
+    }
+
+    #[test]
+    fn a_number_too_long_for_one_line_is_refused_not_split() {
+        let mut unbroken = record(Vec::new());
+        unbroken.purchase_order_number = Some("ABB202600000001012345".to_string());
+        let problem = SalesQuotation::parse(&unbroken, letterhead()).unwrap_err();
+        assert_eq!(problem.field, "purchase_order_number");
+    }
+
+    fn wrapped_to_three_lines() -> Option<String> {
+        Some("TWELVE LETTERS TWELVE LETTERS TWELVE LETTERS".to_string())
+    }
+
+    #[test]
+    fn a_reference_box_filled_by_wrapped_values_leaves_room_for_the_tallest_row() {
+        for paper in EVERY_PAPER {
+            let mut full = record(Vec::new());
+            full.purchase_order_number = wrapped_to_three_lines();
+            full.salesperson = wrapped_to_three_lines();
+            full.buyer = Some("MARIA FERNANDA GONZALEZ".to_string());
+            full.comments = Some("COMMENTS".to_string());
+            let quotation = SalesQuotation::parse(&full, letterhead_on(paper)).unwrap();
+            let plan = quotation.description().plan();
+            assert!(
+                plan.last_page_row_steps() >= tallest_row_steps(),
+                "{paper:?}"
+            );
+            quotation.render().unwrap();
+        }
+    }
+
+    #[test]
+    fn wrapped_values_that_overfill_the_reference_box_are_refused() {
+        let mut overfull = record(Vec::new());
+        overfull.purchase_order_number = wrapped_to_three_lines();
+        overfull.salesperson = wrapped_to_three_lines();
+        overfull.payment_terms = wrapped_to_three_lines();
+        let problem = SalesQuotation::parse(&overfull, letterhead()).unwrap_err();
+        assert_eq!(problem.field, "references");
+        assert_eq!(
+            problem.reason,
+            Reason::TooManyRows {
+                rows: 10,
+                maximum: 8
+            }
+        );
     }
 
     #[test]

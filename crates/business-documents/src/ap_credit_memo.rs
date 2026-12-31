@@ -7,7 +7,9 @@ use crate::priced_document::{DocumentRows, PricedDocument, SHIP_TO, SharedRecord
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "A/P CREDIT MEMO";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -36,9 +38,9 @@ pub struct ApCreditMemo {
     credit_memo_number: DetailValue,
     vendor_number: DetailValue,
     credit_memo_date: DetailValue,
-    vendor_contact: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
-    vendor_reference: Option<DetailValue>,
+    vendor_contact: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
+    vendor_reference: Option<WrappedDetailValue>,
 }
 
 impl ApCreditMemo {
@@ -69,19 +71,22 @@ impl ApCreditMemo {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            credit_memo_number: values.text("credit_memo_number", &record.credit_memo_number)?,
-            vendor_number: values.text("vendor_number", &record.vendor_number)?,
-            credit_memo_date: values.date("credit_memo_date", record.credit_memo_date)?,
-            vendor_contact: values
-                .optional_text("vendor_contact", record.vendor_contact.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            vendor_reference: values
-                .optional_text("vendor_reference", record.vendor_reference.as_deref())?,
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            credit_memo_number: document.text("credit_memo_number", &record.credit_memo_number)?,
+            vendor_number: references.text("vendor_number", &record.vendor_number)?,
+            credit_memo_date: document.date("credit_memo_date", record.credit_memo_date)?,
+            vendor_contact: references
+                .optional_wrapped_text("vendor_contact", record.vendor_contact.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
+            vendor_reference: references
+                .optional_wrapped_text("vendor_reference", record.vendor_reference.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -107,7 +112,7 @@ impl ApCreditMemo {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

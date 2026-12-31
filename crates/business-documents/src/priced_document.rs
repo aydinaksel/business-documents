@@ -136,8 +136,12 @@ impl PricedDocument {
         })
     }
 
-    pub(crate) fn values(&self) -> DetailValues {
-        DetailValues::for_page(self.page)
+    pub(crate) fn reference_values(&self) -> DetailValues {
+        DetailValues::for_reference_panel(self.page)
+    }
+
+    pub(crate) fn document_values(&self) -> DetailValues {
+        DetailValues::for_document_panel(self.page)
     }
 
     pub(crate) fn currency(&self) -> &str {

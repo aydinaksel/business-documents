@@ -7,7 +7,9 @@ use crate::priced_document::{DocumentRows, PricedDocument, SHIP_TO, SharedRecord
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
-use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
+use crate::sections::{
+    DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey, WrappedDetailValue,
+};
 
 const TITLE: &str = "PURCHASE ORDER";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -38,9 +40,9 @@ pub struct PurchaseOrder {
     vendor_number: DetailValue,
     order_date: DetailValue,
     delivery_date: DetailValue,
-    buyer: Option<DetailValue>,
-    payment_terms: Option<DetailValue>,
-    vendor_reference: Option<DetailValue>,
+    buyer: Option<WrappedDetailValue>,
+    payment_terms: Option<WrappedDetailValue>,
+    vendor_reference: Option<WrappedDetailValue>,
 }
 
 impl PurchaseOrder {
@@ -71,19 +73,22 @@ impl PurchaseOrder {
             letterhead,
             orientation,
         )?;
-        let values = shared.values();
-        Ok(Self {
-            order_number: values.text("order_number", &record.order_number)?,
-            vendor_number: values.text("vendor_number", &record.vendor_number)?,
-            order_date: values.date("order_date", record.order_date)?,
-            delivery_date: values.date("delivery_date", record.delivery_date)?,
-            buyer: values.optional_text("buyer", record.buyer.as_deref())?,
-            payment_terms: values
-                .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            vendor_reference: values
-                .optional_text("vendor_reference", record.vendor_reference.as_deref())?,
+        let references = shared.reference_values();
+        let document = shared.document_values();
+        let parsed = Self {
+            order_number: document.text("order_number", &record.order_number)?,
+            vendor_number: references.text("vendor_number", &record.vendor_number)?,
+            order_date: document.date("order_date", record.order_date)?,
+            delivery_date: document.date("delivery_date", record.delivery_date)?,
+            buyer: references.optional_wrapped_text("buyer", record.buyer.as_deref())?,
+            payment_terms: references
+                .optional_wrapped_text("payment_terms", record.payment_terms.as_deref())?,
+            vendor_reference: references
+                .optional_wrapped_text("vendor_reference", record.vendor_reference.as_deref())?,
             shared,
-        })
+        };
+        parsed.description().refuse_overfull_boxes()?;
+        Ok(parsed)
     }
 
     pub fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -110,7 +115,7 @@ impl PurchaseOrder {
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.shared.currency()),
+                    value: vec![self.shared.currency()],
                 },
             ],
         })

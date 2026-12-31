@@ -6,7 +6,7 @@ const MARGIN_TOP_MM: f32 = 12.0;
 const COLUMN_WIDTH_MM: f32 = 1.8;
 const STEP_HEIGHT_MM: f32 = 2.25;
 const PORTRAIT_MAXIMUM_DETAIL_ROWS: u16 = 10;
-const LANDSCAPE_MAXIMUM_DETAIL_ROWS: u16 = 6;
+const LANDSCAPE_MAXIMUM_DETAIL_ROWS: u16 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Paper {
@@ -38,6 +38,8 @@ pub(crate) struct Page {
     pub(crate) grid: Grid,
     pub(crate) columns: u16,
     pub(crate) footer_step: u16,
+    pub(crate) reference_panel_columns: u16,
+    pub(crate) document_panel_columns: u16,
     pub(crate) panel_columns: u16,
     pub(crate) detail_label_columns: u16,
     pub(crate) panels_across: u16,
@@ -51,20 +53,26 @@ impl Page {
             Orientation::Portrait => (short_side_mm, long_side_mm, PORTRAIT_MAXIMUM_DETAIL_ROWS),
             Orientation::Landscape => (long_side_mm, short_side_mm, LANDSCAPE_MAXIMUM_DETAIL_ROWS),
         };
-        let (panels_across, panel_columns, detail_label_columns, footer_step, centring_margin_mm): (
-            u16,
+        let (panels_across, detail_label_columns, footer_step, centring_margin_mm): (
             u16,
             u16,
             u16,
             f32,
         ) = match (paper, orientation) {
-            (Paper::A4, Orientation::Portrait) => (2, 48, 24, 122, 15.0),
-            (Paper::A4, Orientation::Landscape) => (4, 33, 13, 82, 18.9),
-            (Paper::UsLetter, Orientation::Portrait) => (2, 48, 24, 114, 17.95),
-            (Paper::UsLetter, Orientation::Landscape) => (4, 32, 13, 85, 13.7),
+            (Paper::A4, Orientation::Portrait) => (2, 24, 122, 15.0),
+            (Paper::A4, Orientation::Landscape) => (4, 13, 82, 15.3),
+            (Paper::UsLetter, Orientation::Portrait) => (2, 24, 114, 17.95),
+            (Paper::UsLetter, Orientation::Landscape) => (4, 13, 85, 10.1),
         };
-        let columns = panel_columns
-            .saturating_mul(panels_across)
+        let (reference_panel_columns, document_panel_columns, panel_columns): (u16, u16, u16) =
+            match (paper, orientation) {
+                (_, Orientation::Portrait) => (48, 48, 48),
+                (Paper::A4, Orientation::Landscape) => (37, 33, 33),
+                (Paper::UsLetter, Orientation::Landscape) => (37, 31, 32),
+            };
+        let columns = reference_panel_columns
+            .saturating_add(document_panel_columns)
+            .saturating_add(panel_columns.saturating_mul(panels_across.saturating_sub(2)))
             .saturating_add(GAP_COLUMNS.saturating_mul(panels_across.saturating_sub(1)));
         Self {
             grid: Grid {
@@ -77,6 +85,8 @@ impl Page {
             },
             columns,
             footer_step,
+            reference_panel_columns,
+            document_panel_columns,
             panel_columns,
             detail_label_columns,
             panels_across,
@@ -92,14 +102,18 @@ impl Page {
         self.footer_step.saturating_sub(GAP_STEPS)
     }
 
-    pub(crate) fn panel_first_column(self, position: u16, panel_count: u16) -> u16 {
-        let spare_columns = self.columns.saturating_sub(self.panel_columns);
-        let gaps = u32::from(panel_count.saturating_sub(1));
-        u32::from(position)
-            .saturating_mul(u32::from(spare_columns))
-            .checked_div(gaps)
-            .and_then(|first_column| u16::try_from(first_column).ok())
-            .unwrap_or(0)
+    pub(crate) const fn panel_columns_at(self, position: u16) -> u16 {
+        match position {
+            0 => self.reference_panel_columns,
+            1 => self.document_panel_columns,
+            _ => self.panel_columns,
+        }
+    }
+
+    pub(crate) fn panel_first_column(self, position: u16) -> u16 {
+        (0..position)
+            .map(|earlier| self.panel_columns_at(earlier).saturating_add(GAP_COLUMNS))
+            .fold(0, u16::saturating_add)
     }
 }
 
@@ -125,14 +139,14 @@ mod tests {
             let across = page.panels_across;
             for position in 1..across {
                 let previous_end =
-                    page.panel_first_column(position - 1, across) + page.panel_columns;
+                    page.panel_first_column(position - 1) + page.panel_columns_at(position - 1);
                 assert_eq!(
-                    page.panel_first_column(position, across) - previous_end,
+                    page.panel_first_column(position) - previous_end,
                     GAP_COLUMNS
                 );
             }
             assert_eq!(
-                page.panel_first_column(across - 1, across) + page.panel_columns,
+                page.panel_first_column(across - 1) + page.panel_columns_at(across - 1),
                 page.columns
             );
         }

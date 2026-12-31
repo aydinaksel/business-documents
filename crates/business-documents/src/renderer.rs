@@ -4,11 +4,12 @@ use crate::letterhead::Letterhead;
 use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
+use crate::problem::{DocumentProblem, Reason};
 use crate::provenance::Provenance;
 use crate::sections::{
     COMMENTS_STEPS, DetailBox, Party, SIGNATURE_SLOTS, SIGNATURE_STEPS, Slot, TotalRow,
-    draw_comments, draw_continuation, draw_details, draw_document_number, draw_page_indicator,
-    draw_party, draw_signatures, draw_totals, party_steps, rows_steps,
+    comment_columns, draw_comments, draw_continuation, draw_details, draw_document_number,
+    draw_page_indicator, draw_party, draw_signatures, draw_totals, party_steps, rows_steps,
 };
 use crate::table::{ColumnHeading, TableLine, draw_table, uniform_row_steps};
 
@@ -26,7 +27,7 @@ pub(crate) enum Panel<'content> {
 impl Panel<'_> {
     fn steps(&self) -> u16 {
         match self {
-            Self::Details(detail_box) => rows_steps(detail_box.rows.len()),
+            Self::Details(detail_box) => rows_steps(detail_box.row_count()),
             Self::Party(party_box) => party_steps(party_box.party),
         }
     }
@@ -36,7 +37,6 @@ impl Panel<'_> {
             Self::Details(detail_box) => draw_details(canvas, page, slot, detail_box),
             Self::Party(party_box) => draw_party(
                 canvas,
-                page,
                 slot,
                 party_box.key,
                 party_box.heading,
@@ -89,10 +89,11 @@ impl Closing<'_> {
         if let Some(comments) = self.comments {
             let slot = Slot {
                 first_column: 0,
+                columns: comment_columns(page, self.block.slots()),
                 first_step,
                 steps: self.steps(),
             };
-            draw_comments(canvas, page, slot, self.block.slots(), comments);
+            draw_comments(canvas, slot, comments);
         }
         self.block.draw(canvas, page, first_step);
     }
@@ -118,6 +119,23 @@ impl<Line: TableLine> Description<'_, Line> {
             .map(|row| row.iter().map(Panel::steps).max().unwrap_or(0))
             .collect();
         PagePlan::new(self.page, &row_heights, self.closing.steps())
+    }
+
+    pub(crate) fn refuse_overfull_boxes(&self) -> Result<(), DocumentProblem> {
+        let maximum = usize::from(self.page.maximum_detail_rows);
+        for panel in self.header.iter().flatten() {
+            let Panel::Details(detail_box) = panel else {
+                continue;
+            };
+            let rows = detail_box.row_count();
+            if rows > maximum {
+                return Err(DocumentProblem::new(
+                    detail_box.key,
+                    Reason::TooManyRows { rows, maximum },
+                ));
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn render(&self) -> Result<Vec<u8>, LayoutProblem> {
@@ -171,11 +189,9 @@ impl<Line: TableLine> Description<'_, Line> {
         for (row, &first_step) in self.header.iter().zip(&plan.header_row_steps) {
             let row_steps = row.iter().map(Panel::steps).max().unwrap_or(0);
             for (position, panel) in (0..).zip(row) {
-                let first_column = self
-                    .page
-                    .panel_first_column(position, self.page.panels_across);
                 let slot = Slot {
-                    first_column,
+                    first_column: self.page.panel_first_column(position),
+                    columns: self.page.panel_columns_at(position),
                     first_step,
                     steps: row_steps,
                 };
