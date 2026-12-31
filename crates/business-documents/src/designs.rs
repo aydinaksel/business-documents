@@ -460,7 +460,7 @@ fn x_of(svg: &str, id: &str) -> String {
 }
 
 #[test]
-fn the_title_ends_at_the_right_edge_of_every_landscape_page() {
+fn the_title_ends_level_with_right_aligned_values_on_every_landscape_page() {
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
         let pages = sample_sales_order(paper, Orientation::Landscape, 1)
@@ -468,7 +468,7 @@ fn the_title_ends_at_the_right_edge_of_every_landscape_page() {
             .render_svg()
             .unwrap();
         let title_x_mm: f64 = x_of(&pages[0], "document.title").parse().unwrap();
-        let right_edge_mm = f64::from(page.grid.x_mm(page.columns));
+        let right_edge_mm = f64::from(page.grid.x_mm(page.columns - crate::style::PADDING_COLUMNS));
         assert!((title_x_mm - right_edge_mm).abs() < MEASUREMENT_TOLERANCE_MM * 10.0);
     }
 }
@@ -499,6 +499,7 @@ const TITLE_COLUMNS_PER_CHARACTER: u16 = 2;
 
 #[test]
 fn every_letterhead_block_fits_its_slot_on_every_landscape_page() {
+    let padding = crate::style::PADDING_COLUMNS;
     let block_columns = u16::try_from(crate::letterhead::LETTERHEAD_LINE_CHARACTERS).unwrap();
     for paper in EVERY_PAPER {
         let page = Page::new(paper, Orientation::Landscape);
@@ -507,21 +508,19 @@ fn every_letterhead_block_fits_its_slot_on_every_landscape_page() {
             number_columns <= usize::from(page.panel_columns),
             "{paper:?}: the longest document number overflows the title slot"
         );
-        for slot in 1..4 {
-            let first_column = page.panel_first_column(slot, 4);
-            let next_first_column = page.panel_first_column(slot + 1, 4).max(page.columns);
-            if slot < 3 {
-                assert!(
-                    first_column + block_columns <= page.panel_first_column(slot + 1, 4),
-                    "{paper:?}: letterhead slot {slot} overflows into the next"
-                );
-            } else {
-                assert!(
-                    LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER
-                        <= next_first_column - first_column,
-                    "{paper:?}: the longest title overflows its slot"
-                );
-            }
+        for slot in 1..3 {
+            let block_end = page.panel_first_column(slot, 4) + padding + block_columns;
+            assert!(
+                block_end <= page.panel_first_column(slot + 1, 4),
+                "{paper:?}: letterhead slot {slot} overflows into the next"
+            );
         }
+        let identifiers_end = page.panel_first_column(2, 4) + padding + block_columns;
+        let title_start =
+            page.columns - padding - LONGEST_TITLE_CHARACTERS * TITLE_COLUMNS_PER_CHARACTER;
+        assert!(
+            identifiers_end + padding <= title_start,
+            "{paper:?}: the longest title runs into the identifiers"
+        );
     }
 }

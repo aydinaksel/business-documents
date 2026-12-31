@@ -561,7 +561,7 @@ pub(crate) fn draw_document_number(canvas: &mut Canvas, page: Page, number: &str
         ElementId::root("document").child("number"),
         number,
         Placement::EndAt {
-            column: page.columns,
+            column: page.columns.saturating_sub(PADDING_COLUMNS),
         },
         DOCUMENT_NUMBER_BASELINE_STEP,
         DOCUMENT_NUMBER,
@@ -579,7 +579,7 @@ pub(crate) fn draw_page_indicator(
         ElementId::root("document").child("page"),
         &format!("PAGE {page_number} OF {page_count}"),
         Placement::EndAt {
-            column: page.columns,
+            column: page.columns.saturating_sub(PADDING_COLUMNS),
         },
         PAGE_INDICATOR_BASELINE_STEP,
         Weight::Bold,
@@ -592,7 +592,7 @@ pub(crate) fn draw_continuation(canvas: &mut Canvas, page: Page, next_page_numbe
         ElementId::root("footer").child("continued"),
         &format!("CONTINUED ON PAGE {next_page_number}"),
         Placement::EndAt {
-            column: page.columns,
+            column: page.columns.saturating_sub(PADDING_COLUMNS),
         },
         page.footer_step,
         Weight::Bold,

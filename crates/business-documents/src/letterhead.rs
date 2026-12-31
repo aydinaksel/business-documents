@@ -2,7 +2,7 @@ use document_layout::{Area, Canvas, ElementId, Image, LineText, Placement, RawIm
 
 use crate::page::{Page, Paper};
 use crate::problem::{DocumentProblem, Reason, parse_line};
-use crate::style::{LINE_STEPS, TITLE, draw_text, uppercase};
+use crate::style::{LINE_STEPS, PADDING_COLUMNS, TITLE, draw_text, uppercase};
 
 pub(crate) const LETTERHEAD_STEPS: u16 = 12;
 const LETTERHEAD_SLOTS: u16 = 4;
@@ -12,7 +12,7 @@ const IDENTIFIER_SLOT: u16 = 2;
 const LOGO_STEPS: u16 = 10;
 const FIRST_BASELINE_STEP: u16 = 2;
 const TITLE_BASELINE_STEP: u16 = 3;
-pub(crate) const LETTERHEAD_LINE_CHARACTERS: usize = 32;
+pub(crate) const LETTERHEAD_LINE_CHARACTERS: usize = 30;
 const MAXIMUM_ADDRESS_LINES: usize = 4;
 const MAXIMUM_IDENTIFIER_LINES: usize = 5;
 
@@ -95,7 +95,7 @@ fn draw_block<'line>(
     lines: impl Iterator<Item = (Weight, &'line str)>,
 ) {
     let placement = Placement::StartAt {
-        column: first_column,
+        column: first_column.saturating_add(PADDING_COLUMNS),
     };
     let mut baseline_step = FIRST_BASELINE_STEP;
     for (position, (weight, line)) in lines.enumerate() {
@@ -155,7 +155,7 @@ impl Letterhead {
             ElementId::root("document").child("title"),
             title,
             Placement::EndAt {
-                column: page.columns,
+                column: page.columns.saturating_sub(PADDING_COLUMNS),
             },
             TITLE_BASELINE_STEP,
             TITLE,
