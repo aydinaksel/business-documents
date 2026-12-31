@@ -5,6 +5,7 @@ mod letterhead;
 mod page;
 mod page_plan;
 mod pagination;
+mod priced_document;
 mod priced_items;
 mod problem;
 mod renderer;

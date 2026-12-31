@@ -1,15 +1,13 @@
 use chrono::NaiveDate;
-use document_layout::{FittedParagraph, LayoutProblem};
+use document_layout::LayoutProblem;
 
 use crate::letterhead::Letterhead;
-use crate::page::{Orientation, Page};
-use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
+use crate::page::Orientation;
+use crate::priced_document::{DocumentRows, PricedDocument, SharedRecord};
+use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
-use crate::renderer::{Closing, Description, Panel, PartyBox};
-use crate::sections::{
-    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, Party,
-    PartyRecord, RowKey, parse_comments, parse_extra_details, rows_with_extras,
-};
+use crate::renderer::Description;
+use crate::sections::{DetailFieldRecord, DetailRow, DetailValue, PartyRecord, RowKey};
 
 const TITLE: &str = "SALES QUOTATION";
 const ORIENTATION: Orientation = Orientation::Landscape;
@@ -35,9 +33,7 @@ pub struct SalesQuotationRecord {
 
 #[derive(Clone, Debug)]
 pub struct SalesQuotation {
-    letterhead: Letterhead,
-    orientation: Orientation,
-    page: Page,
+    shared: PricedDocument,
     quotation_number: DetailValue,
     customer_number: DetailValue,
     quotation_date: DetailValue,
@@ -47,11 +43,6 @@ pub struct SalesQuotation {
     date_requested: Option<DetailValue>,
     salesperson: Option<DetailValue>,
     payment_terms: Option<DetailValue>,
-    extra_details: Vec<DetailField>,
-    bill_to: Party,
-    ship_to: Option<Party>,
-    items: PricedItems,
-    comments: Option<FittedParagraph>,
 }
 
 impl SalesQuotation {
@@ -67,8 +58,18 @@ impl SalesQuotation {
         letterhead: Letterhead,
         orientation: Orientation,
     ) -> Result<Self, DocumentProblem> {
-        let page = Page::new(letterhead.paper(), orientation);
-        let values = DetailValues::for_page(page);
+        let shared = PricedDocument::parse::<REFERENCE_ROWS>(
+            SharedRecord {
+                extra_details: &record.extra_details,
+                bill_to: &record.bill_to,
+                ship_to: record.ship_to.as_ref(),
+                items: &record.items,
+                comments: record.comments.as_deref(),
+            },
+            letterhead,
+            orientation,
+        )?;
+        let values = shared.values();
         Ok(Self {
             quotation_number: values.text("quotation_number", &record.quotation_number)?,
             customer_number: values.text("customer_number", &record.customer_number)?,
@@ -83,23 +84,7 @@ impl SalesQuotation {
             salesperson: values.optional_text("salesperson", record.salesperson.as_deref())?,
             payment_terms: values
                 .optional_text("payment_terms", record.payment_terms.as_deref())?,
-            extra_details: parse_extra_details(
-                "extra_details",
-                &record.extra_details,
-                REFERENCE_ROWS,
-                page,
-            )?,
-            bill_to: Party::parse("bill_to", &record.bill_to, page)?,
-            ship_to: record
-                .ship_to
-                .as_ref()
-                .map(|ship_to| Party::parse("ship_to", ship_to, page))
-                .transpose()?,
-            items: PricedItems::parse("items", &record.items, page)?,
-            comments: parse_comments("comments", record.comments.as_deref(), page)?,
-            letterhead,
-            orientation,
-            page,
+            shared,
         })
     }
 
@@ -108,66 +93,31 @@ impl SalesQuotation {
     }
 
     pub(crate) fn description(&self) -> Description<'_, PricedLine> {
-        let references = Panel::Details(DetailBox {
-            key: "references",
-            rows: rows_with_extras::<REFERENCE_ROWS>(
-                [
-                    DetailRow::optional(
-                        "purchase_order_number",
-                        "PO NO.",
-                        self.purchase_order_number.as_ref(),
-                    ),
-                    DetailRow::optional(
-                        "date_requested",
-                        "REQUESTED",
-                        self.date_requested.as_ref(),
-                    ),
-                    DetailRow::optional("salesperson", "SALES REP", self.salesperson.as_ref()),
-                    DetailRow::optional("payment_terms", "TERMS", self.payment_terms.as_ref()),
-                ],
-                &self.extra_details,
-            ),
-        });
-        let document = Panel::Details(DetailBox {
-            key: "document",
-            rows: vec![
+        self.shared.description(DocumentRows::<REFERENCE_ROWS> {
+            title: TITLE,
+            number: self.quotation_number.as_str(),
+            references: [
+                DetailRow::optional(
+                    "purchase_order_number",
+                    "PO NO.",
+                    self.purchase_order_number.as_ref(),
+                ),
+                DetailRow::optional("date_requested", "REQUESTED", self.date_requested.as_ref()),
+                DetailRow::optional("salesperson", "SALES REP", self.salesperson.as_ref()),
+                DetailRow::optional("payment_terms", "TERMS", self.payment_terms.as_ref()),
+            ],
+            document: vec![
                 DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
                 DetailRow::given("quotation_date", "DATE", &self.quotation_date),
                 DetailRow::given("valid_until", "VALID TO", &self.valid_until),
                 DetailRow {
                     key: RowKey::Named("currency"),
                     label: "CURRENCY",
-                    value: Some(self.items.currency()),
+                    value: Some(self.shared.currency()),
                 },
                 DetailRow::optional("buyer", "BUYER", self.buyer.as_ref()),
             ],
-        });
-        let bill_to = Panel::Party(PartyBox {
-            key: "bill_to",
-            heading: "BILL TO",
-            party: Some(&self.bill_to),
-        });
-        let ship_to = Panel::Party(PartyBox {
-            key: "ship_to",
-            heading: "SHIP TO",
-            party: self.ship_to.as_ref(),
-        });
-        let header = match self.orientation {
-            Orientation::Portrait => vec![vec![references, document], vec![bill_to, ship_to]],
-            Orientation::Landscape => vec![vec![references, document, bill_to, ship_to]],
-        };
-        Description {
-            page: self.page,
-            letterhead: &self.letterhead,
-            title: TITLE,
-            number: self.quotation_number.as_str(),
-            header,
-            lines: self.items.lines(),
-            closing: Closing {
-                comments: self.comments.as_ref().map(FittedParagraph::lines),
-                totals: self.items.total_rows().into(),
-            },
-        }
+        })
     }
 }
 
