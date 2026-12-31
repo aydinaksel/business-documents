@@ -79,7 +79,7 @@ pub enum UnitOfMeasure {
 }
 
 impl UnitOfMeasure {
-    const fn code(self) -> &'static str {
+    pub(crate) const fn code(self) -> &'static str {
         match self {
             Self::Each => "EA",
             Self::SquareFeet => "SQFT",

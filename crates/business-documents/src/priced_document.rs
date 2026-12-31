@@ -4,7 +4,9 @@ use crate::letterhead::Letterhead;
 use crate::page::{Orientation, Page};
 use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
-use crate::renderer::{Closing, Description, Panel, PartyBox};
+use crate::renderer::{Closing, ClosingBlock, Description, Panel, PartyBox};
+
+const TOTALS_SLOTS: u16 = 1;
 use crate::sections::{
     DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValues, Party, PartyRecord,
     parse_comments, parse_extra_details, rows_with_extras,
@@ -98,7 +100,7 @@ impl PricedDocument {
                 .map(|ship_to| Party::parse("ship_to", ship_to, page))
                 .transpose()?,
             items: PricedItems::parse("items", record.items, page)?,
-            comments: parse_comments("comments", record.comments, page)?,
+            comments: parse_comments("comments", record.comments, page, TOTALS_SLOTS)?,
             letterhead,
             orientation,
             page,
@@ -137,9 +139,10 @@ impl PricedDocument {
             number: rows.number,
             header: standard_header(self.orientation, panels),
             lines: self.items.lines(),
+            column_headings: Vec::new(),
             closing: Closing {
                 comments: self.comments.as_ref().map(FittedParagraph::lines),
-                totals: self.items.total_rows().into(),
+                block: ClosingBlock::Totals(self.items.total_rows().into()),
             },
         }
     }

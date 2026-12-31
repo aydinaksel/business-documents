@@ -117,6 +117,11 @@ pub(crate) trait TableLine {
     );
 }
 
+pub(crate) struct ColumnHeading<'content> {
+    pub(crate) key: &'static str,
+    pub(crate) text: &'content str,
+}
+
 pub(crate) fn uniform_row_steps<Line: TableLine>(lines: &[Line]) -> u16 {
     lines
         .iter()
@@ -132,6 +137,7 @@ pub(crate) fn draw_table<Line: TableLine>(
     first_line_position: usize,
     lines: &[Line],
     row_steps: u16,
+    headings: &[ColumnHeading<'_>],
 ) {
     let items_id = ElementId::root("items");
     let header_id = items_id.child("header");
@@ -148,7 +154,10 @@ pub(crate) fn draw_table<Line: TableLine>(
         draw_text(
             canvas,
             column_id.child("text"),
-            placed.column.heading,
+            headings
+                .iter()
+                .find(|heading| heading.key == placed.column.key)
+                .map_or(placed.column.heading, |heading| heading.text),
             placed.placement(),
             header_baseline_step,
             Weight::Bold,

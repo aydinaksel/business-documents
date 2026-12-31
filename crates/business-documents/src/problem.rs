@@ -11,6 +11,7 @@ pub enum Reason {
     TooManyLines { lines: usize, maximum: usize },
     TooManyRows { rows: usize, maximum: usize },
     NoLines,
+    TotalTooLarge,
     LogoUnreadable(String),
     Layout(LayoutProblem),
 }
@@ -48,6 +49,7 @@ impl fmt::Display for DocumentProblem {
                 write!(formatter, "{field} has no minor unit to price in")
             }
             Reason::NoLines => write!(formatter, "{field} has no lines"),
+            Reason::TotalTooLarge => write!(formatter, "{field} is too large to add up"),
             Reason::LogoUnreadable(detail) => {
                 write!(formatter, "{field} is not a readable image: {detail}")
             }

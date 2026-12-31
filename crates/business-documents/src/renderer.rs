@@ -5,11 +5,11 @@ use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
 use crate::sections::{
-    COMMENTS_STEPS, DetailBox, Party, Slot, TotalRow, draw_comments, draw_continuation,
-    draw_details, draw_document_number, draw_page_indicator, draw_party, draw_totals, party_steps,
-    rows_steps,
+    COMMENTS_STEPS, DetailBox, Party, SIGNATURE_SLOTS, SIGNATURE_STEPS, Slot, TotalRow,
+    draw_comments, draw_continuation, draw_details, draw_document_number, draw_page_indicator,
+    draw_party, draw_signatures, draw_totals, party_steps, rows_steps,
 };
-use crate::table::{TableLine, draw_table, uniform_row_steps};
+use crate::table::{ColumnHeading, TableLine, draw_table, uniform_row_steps};
 
 pub(crate) struct PartyBox<'content> {
     pub(crate) key: &'static str,
@@ -45,22 +45,55 @@ impl Panel<'_> {
     }
 }
 
+pub(crate) enum ClosingBlock<'content> {
+    Totals(Vec<TotalRow<'content>>),
+    Signatures,
+}
+
+impl ClosingBlock<'_> {
+    pub(crate) const fn slots(&self) -> u16 {
+        match self {
+            Self::Totals(_) => 1,
+            Self::Signatures => SIGNATURE_SLOTS,
+        }
+    }
+
+    fn steps(&self) -> u16 {
+        match self {
+            Self::Totals(rows) => rows_steps(rows.len()),
+            Self::Signatures => SIGNATURE_STEPS,
+        }
+    }
+
+    fn draw(&self, canvas: &mut Canvas, page: Page, first_step: u16) {
+        match self {
+            Self::Totals(rows) => draw_totals(canvas, page, first_step, rows),
+            Self::Signatures => draw_signatures(canvas, page, first_step),
+        }
+    }
+}
+
 pub(crate) struct Closing<'content> {
     pub(crate) comments: Option<&'content [String]>,
-    pub(crate) totals: Vec<TotalRow<'content>>,
+    pub(crate) block: ClosingBlock<'content>,
 }
 
 impl Closing<'_> {
     fn steps(&self) -> u16 {
         let comments_steps = self.comments.map_or(0, |_| COMMENTS_STEPS);
-        rows_steps(self.totals.len()).max(comments_steps)
+        self.block.steps().max(comments_steps)
     }
 
     fn draw(&self, canvas: &mut Canvas, page: Page, first_step: u16) {
         if let Some(comments) = self.comments {
-            draw_comments(canvas, page, first_step, comments);
+            let slot = Slot {
+                first_column: 0,
+                first_step,
+                steps: self.steps(),
+            };
+            draw_comments(canvas, page, slot, self.block.slots(), comments);
         }
-        draw_totals(canvas, page, first_step, &self.totals);
+        self.block.draw(canvas, page, first_step);
     }
 }
 
@@ -71,6 +104,7 @@ pub(crate) struct Description<'content, Line> {
     pub(crate) number: &'content str,
     pub(crate) header: Vec<Vec<Panel<'content>>>,
     pub(crate) lines: &'content [Line],
+    pub(crate) column_headings: Vec<ColumnHeading<'content>>,
     pub(crate) closing: Closing<'content>,
 }
 
@@ -114,6 +148,7 @@ impl<Line: TableLine> Description<'_, Line> {
                 first_line_position,
                 page_lines,
                 row_steps,
+                &self.column_headings,
             );
             first_line_position = first_line_position.saturating_add(page_lines.len());
             let page_number = page_index.saturating_add(1);

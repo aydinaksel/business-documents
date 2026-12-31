@@ -5,11 +5,13 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 
 use crate::letterhead::{Letterhead, LetterheadRecord};
+use crate::packed_items::{PackedLineRecord, WeightUnit};
+use crate::packing_list::{PackingList, PackingListRecord};
 use crate::page::{Orientation, Page, Paper};
 use crate::priced_items::{PricedItemsRecord, PricedLineRecord, UnitOfMeasure};
 use crate::renderer::Description;
 use crate::sales_order::{SalesOrder, SalesOrderRecord};
-use crate::sales_quotation::tests::{EVERY_ORIENTATION, EVERY_PAPER};
+use crate::sales_quotation::tests::EVERY_PAPER;
 use crate::sales_quotation::{SalesQuotation, SalesQuotationRecord};
 use crate::sections::{DetailFieldRecord, PartyRecord};
 use crate::style::PADDING_COLUMNS;
@@ -55,13 +57,32 @@ fn render_sales_order(paper: Paper, orientation: Orientation, line_count: usize)
     rendered(&sample_sales_order(paper, orientation, line_count).description())
 }
 
-const BUILT_DOCUMENTS: [(&str, Orientation, Render); 2] = [
+fn render_packing_list(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(&sample_packing_list(paper, orientation, line_count).description())
+}
+
+const BOTH_ORIENTATIONS: &[Orientation] = &[Orientation::Portrait, Orientation::Landscape];
+const LANDSCAPE_ONLY: &[Orientation] = &[Orientation::Landscape];
+
+const BUILT_DOCUMENTS: [(&str, Orientation, &[Orientation], Render); 3] = [
     (
         "sales_quotation",
         Orientation::Landscape,
+        BOTH_ORIENTATIONS,
         render_sales_quotation,
     ),
-    ("sales_order", Orientation::Landscape, render_sales_order),
+    (
+        "sales_order",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_sales_order,
+    ),
+    (
+        "packing_list",
+        Orientation::Landscape,
+        LANDSCAPE_ONLY,
+        render_packing_list,
+    ),
 ];
 
 fn letterhead(paper: Paper, logo_png: Vec<u8>) -> Letterhead {
@@ -250,6 +271,97 @@ fn sample_sales_order(paper: Paper, orientation: Orientation, line_count: usize)
     .unwrap()
 }
 
+fn packed(
+    item_code: &str,
+    description: &str,
+    [ordered, shipped]: [Decimal; 2],
+    unit_of_measure: UnitOfMeasure,
+    [crates, pieces]: [u32; 2],
+    weight: Decimal,
+) -> PackedLineRecord {
+    PackedLineRecord {
+        item_code: item_code.to_string(),
+        description: description.to_string(),
+        ordered,
+        shipped,
+        unit_of_measure: Some(unit_of_measure),
+        crates,
+        pieces,
+        weight,
+    }
+}
+
+fn packed_lines(line_count: usize) -> Vec<PackedLineRecord> {
+    let samples = [
+        packed(
+            "FPT1001",
+            "Ankara Rustico Brushed Unfilled Chiseled French Pattern Travertine Tile (1/2)",
+            [Decimal::new(264_000, 2), Decimal::new(200_000, 2)],
+            UnitOfMeasure::SquareFeet,
+            [5, 1_000],
+            Decimal::new(700_000, 2),
+        ),
+        packed(
+            "PCS2040",
+            "Silver Travertine Pool Coping 12x24x1-1/4 Bullnose Tumbled Edge",
+            [Decimal::new(18_600, 2), Decimal::new(18_600, 2)],
+            UnitOfMeasure::LinearFeet,
+            [2, 93],
+            Decimal::new(167_400, 2),
+        ),
+        packed(
+            "MCW0312",
+            "Carrara White Honed Marble Tile 12x24",
+            [Decimal::new(125_050, 2), Decimal::new(125_050, 2)],
+            UnitOfMeasure::SquareFeet,
+            [3, 625],
+            Decimal::new(500_200, 2),
+        ),
+        packed(
+            "BGP1624",
+            "Grey Basalt Paver 16x24x1-1/4 Sawn",
+            [Decimal::new(48_000, 2), Decimal::new(48_000, 2)],
+            UnitOfMeasure::SquareFeet,
+            [1, 180],
+            Decimal::new(312_000, 2),
+        ),
+    ];
+    samples.iter().cycle().take(line_count).cloned().collect()
+}
+
+fn packing_list_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> PackingList {
+    let record = PackingListRecord {
+        packing_list_number: "300512".to_string(),
+        customer_number: "C00123".to_string(),
+        document_date: date(22),
+        ship_date: date(23),
+        warehouse: "LONG BEACH".to_string(),
+        purchase_order_number: Some("PO-55821".to_string()),
+        salesperson: Some("ALEX MORGAN".to_string()),
+        weight_unit: WeightUnit::Pounds,
+        extra_details: Vec::new(),
+        bill_to: bill_to(),
+        ship_to: Some(ship_to()),
+        lines: packed_lines(line_count),
+        comments: Some(
+            "Inspect every crate on delivery and note any damage before signing.".to_string(),
+        ),
+    };
+    PackingList::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn sample_packing_list(paper: Paper, orientation: Orientation, line_count: usize) -> PackingList {
+    packing_list_on(
+        letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+        orientation,
+        line_count,
+    )
+}
+
 fn designs_directory() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../designs")
 }
@@ -304,9 +416,9 @@ fn differences(design: &str, rendered: &str) -> Vec<String> {
 
 fn every_layout() -> Vec<(&'static str, Paper, Orientation, Render)> {
     let mut layouts = Vec::new();
-    for (name, _, render) in BUILT_DOCUMENTS {
+    for (name, _, orientations, render) in BUILT_DOCUMENTS {
         for paper in EVERY_PAPER {
-            for orientation in EVERY_ORIENTATION {
+            for &orientation in orientations {
                 layouts.push((name, paper, orientation, render));
             }
         }
@@ -318,7 +430,7 @@ fn every_layout() -> Vec<(&'static str, Paper, Orientation, Render)> {
 fn every_built_document_matches_its_design() {
     let update = std::env::var_os(UPDATE_VARIABLE).is_some();
     let mut problems = Vec::new();
-    for (name, orientation, render) in BUILT_DOCUMENTS {
+    for (name, orientation, _, render) in BUILT_DOCUMENTS {
         let pages = render(DESIGN_PAPER, orientation, DESIGN_LINE_COUNT).pages;
         assert_eq!(pages.len(), 1, "the {name} design sample must fit one page");
         let rendered = &pages[0];
@@ -492,6 +604,14 @@ fn write_the_sample_quotation_when_asked() {
     );
     let a4_path = directory.join("sales_quotation_landscape_a4.pdf");
     std::fs::write(a4_path, a4.render().unwrap()).unwrap();
+    let logo = std::fs::read(designs_directory().join("fbr_logo.png")).unwrap();
+    let packing_list = packing_list_on(
+        crate::designs::letterhead(Paper::UsLetter, logo),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    let packing_list_path = directory.join("packing_list_landscape.pdf");
+    std::fs::write(packing_list_path, packing_list.render().unwrap()).unwrap();
 }
 
 const LONGEST_TITLE_CHARACTERS: u16 = 16;

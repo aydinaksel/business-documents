@@ -2,6 +2,8 @@
 mod designs;
 mod formatting;
 mod letterhead;
+mod packed_items;
+mod packing_list;
 mod page;
 mod page_plan;
 mod pagination;
@@ -17,6 +19,8 @@ mod table;
 
 pub use document_layout::LayoutProblem;
 pub use letterhead::{Letterhead, LetterheadRecord};
+pub use packed_items::{PackedLineRecord, WeightUnit};
+pub use packing_list::{PackingList, PackingListRecord};
 pub use page::Paper;
 pub use priced_items::{PricedItemsRecord, PricedLineRecord, UnitOfMeasure};
 pub use problem::{DocumentProblem, Reason};

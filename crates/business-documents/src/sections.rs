@@ -39,9 +39,15 @@ pub(crate) fn detail_label_characters(page: Page) -> usize {
     cell_characters(detail_label_columns(page))
 }
 
-fn comment_columns(page: Page) -> u16 {
+pub(crate) fn slots_columns(page: Page, slots: u16) -> u16 {
+    page.panel_columns
+        .saturating_mul(slots)
+        .saturating_add(GAP_COLUMNS.saturating_mul(slots.saturating_sub(1)))
+}
+
+fn comment_columns(page: Page, closing_slots: u16) -> u16 {
     page.columns
-        .saturating_sub(page.panel_columns)
+        .saturating_sub(slots_columns(page, closing_slots))
         .saturating_sub(GAP_COLUMNS)
 }
 
@@ -519,12 +525,13 @@ pub(crate) fn parse_comments(
     field: &str,
     text: Option<&str>,
     page: Page,
+    closing_slots: u16,
 ) -> Result<Option<FittedParagraph>, DocumentProblem> {
     match text.map(str::trim) {
         None | Some("") => Ok(None),
         Some(present) => FittedParagraph::wrap(
             &uppercase(present),
-            cell_characters(comment_columns(page)),
+            cell_characters(comment_columns(page, closing_slots)),
             MAXIMUM_COMMENT_LINES,
         )
         .map(Some)
@@ -532,8 +539,20 @@ pub(crate) fn parse_comments(
     }
 }
 
-pub(crate) fn draw_comments(canvas: &mut Canvas, page: Page, first_step: u16, comments: &[String]) {
-    let area = Area::new(0, comment_columns(page), first_step, COMMENTS_STEPS);
+pub(crate) fn draw_comments(
+    canvas: &mut Canvas,
+    page: Page,
+    slot: Slot,
+    closing_slots: u16,
+    comments: &[String],
+) {
+    let first_step = slot.first_step;
+    let area = Area::new(
+        slot.first_column,
+        comment_columns(page, closing_slots),
+        first_step,
+        slot.steps,
+    );
     let comments_id = ElementId::root("comments");
     draw_cell(canvas, comments_id.child("cell"), area, CellKind::Frame);
     let placement = Placement::StartAt {
@@ -597,4 +616,54 @@ pub(crate) fn draw_continuation(canvas: &mut Canvas, page: Page, next_page_numbe
         page.footer_step,
         Weight::Bold,
     );
+}
+
+const SIGNATURE_ENTRY_ROWS: u16 = 2;
+const SIGNATURE_FIELD_STEPS: u16 = ROW_STEPS.saturating_mul(SIGNATURE_ENTRY_ROWS.saturating_add(1));
+pub(crate) const SIGNATURE_SLOTS: u16 = 2;
+pub(crate) const SIGNATURE_STEPS: u16 = SIGNATURE_FIELD_STEPS.saturating_mul(2);
+const SIGNATURE_FIELDS: [[(&str, &str); 2]; 2] = [
+    [("received_by", "RECEIVED BY"), ("signature", "SIGNATURE")],
+    [("date_received", "DATE"), ("time_received", "TIME")],
+];
+
+pub(crate) fn draw_signatures(canvas: &mut Canvas, page: Page, first_step: u16) {
+    let signatures_id = ElementId::root("signatures");
+    let first_slot = page.panels_across.saturating_sub(SIGNATURE_SLOTS);
+    for (offset, fields) in (0..).zip(SIGNATURE_FIELDS) {
+        let first_column =
+            page.panel_first_column(first_slot.saturating_add(offset), page.panels_across);
+        let mut field_step = first_step;
+        for (key, label) in fields {
+            let field_id = signatures_id.child(key);
+            draw_cell(
+                canvas,
+                field_id.child("label").child("cell"),
+                Area::new(first_column, page.panel_columns, field_step, ROW_STEPS),
+                CellKind::Label,
+            );
+            draw_text(
+                canvas,
+                field_id.child("label").child("text"),
+                label,
+                Placement::StartAt {
+                    column: first_column.saturating_add(PADDING_COLUMNS),
+                },
+                field_step.saturating_add(BASELINE_OFFSET_STEPS),
+                Weight::Bold,
+            );
+            draw_cell(
+                canvas,
+                field_id.child("entry").child("cell"),
+                Area::new(
+                    first_column,
+                    page.panel_columns,
+                    field_step.saturating_add(ROW_STEPS),
+                    ROW_STEPS.saturating_mul(SIGNATURE_ENTRY_ROWS),
+                ),
+                CellKind::Value,
+            );
+            field_step = field_step.saturating_add(SIGNATURE_FIELD_STEPS);
+        }
+    }
 }
