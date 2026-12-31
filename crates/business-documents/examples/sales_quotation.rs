@@ -63,6 +63,8 @@ fn sample_quotation() -> Result<SalesQuotationRecord, Box<dyn Error>> {
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
         extra_details: Vec::new(),
+        generated_at: chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now()),
+        source_reference: None,
         bill_to: PartyRecord {
             name: "01-METAIRIE -SCP DIST".to_string(),
             address_lines: vec![

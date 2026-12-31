@@ -239,6 +239,12 @@ fn sales_quotation_on(
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
         extra_details: extra_details(),
+        generated_at: NaiveDate::from_ymd_opt(2026, 12, 22)
+            .unwrap()
+            .and_hms_opt(14, 5, 0)
+            .unwrap()
+            .and_utc(),
+        source_reference: Some("SAP 48213".to_string()),
         bill_to: bill_to(),
         ship_to: Some(ship_to()),
         items: items(line_count),
@@ -258,6 +264,12 @@ fn sample_sales_order(paper: Paper, orientation: Orientation, line_count: usize)
         salesperson: Some("ALEX MORGAN".to_string()),
         payment_terms: Some("NET 30".to_string()),
         extra_details: extra_details(),
+        generated_at: NaiveDate::from_ymd_opt(2026, 12, 22)
+            .unwrap()
+            .and_hms_opt(14, 5, 0)
+            .unwrap()
+            .and_utc(),
+        source_reference: Some("SAP 48213".to_string()),
         bill_to: bill_to(),
         ship_to: Some(ship_to()),
         items: items(line_count),
@@ -344,6 +356,12 @@ fn packing_list_on(
         salesperson: Some("ALEX MORGAN".to_string()),
         weight_unit: WeightUnit::Pounds,
         extra_details: Vec::new(),
+        generated_at: NaiveDate::from_ymd_opt(2026, 12, 22)
+            .unwrap()
+            .and_hms_opt(14, 5, 0)
+            .unwrap()
+            .and_utc(),
+        source_reference: Some("SAP 48213".to_string()),
         bill_to: bill_to(),
         ship_to: Some(ship_to()),
         lines: packed_lines(line_count),

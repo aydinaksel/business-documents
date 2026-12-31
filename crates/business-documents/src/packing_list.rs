@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use document_layout::{FittedParagraph, LayoutProblem};
 
 use crate::letterhead::Letterhead;
@@ -6,6 +6,7 @@ use crate::packed_items::{PackedItems, PackedLine, PackedLineRecord, WEIGHT_KEY,
 use crate::page::{Orientation, Page};
 use crate::priced_document::{HeaderPanels, party_panels, standard_header};
 use crate::problem::DocumentProblem;
+use crate::provenance::Provenance;
 use crate::renderer::{Closing, ClosingBlock, Description, Panel};
 use crate::sections::{
     DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, Party,
@@ -32,11 +33,14 @@ pub struct PackingListRecord {
     pub ship_to: Option<PartyRecord>,
     pub lines: Vec<PackedLineRecord>,
     pub comments: Option<String>,
+    pub generated_at: DateTime<Utc>,
+    pub source_reference: Option<String>,
 }
 
 #[derive(Clone, Debug)]
 pub struct PackingList {
     letterhead: Letterhead,
+    provenance: Provenance,
     orientation: Orientation,
     page: Page,
     packing_list_number: DetailValue,
@@ -75,6 +79,7 @@ impl PackingList {
         let items = PackedItems::parse("items", &record.lines, record.weight_unit, page)?;
         let [total_crates, total_pieces, total_weight] = items.totals();
         Ok(Self {
+            provenance: Provenance::parse(record.generated_at, record.source_reference.as_deref())?,
             packing_list_number: values.text("packing_list_number", &record.packing_list_number)?,
             customer_number: values.text("customer_number", &record.customer_number)?,
             document_date: values.date("document_date", record.document_date)?,
@@ -153,6 +158,7 @@ impl PackingList {
         Description {
             page: self.page,
             letterhead: &self.letterhead,
+            provenance: &self.provenance,
             title: TITLE,
             number: self.packing_list_number.as_str(),
             header: standard_header(self.orientation, panels),
@@ -206,6 +212,12 @@ mod tests {
             salesperson: None,
             weight_unit: WeightUnit::Pounds,
             extra_details: Vec::new(),
+            generated_at: NaiveDate::from_ymd_opt(2026, 12, 22)
+                .unwrap()
+                .and_hms_opt(14, 5, 0)
+                .unwrap()
+                .and_utc(),
+            source_reference: None,
             bill_to: party(),
             ship_to: Some(party()),
             lines: vec![

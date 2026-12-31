@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, Utc};
 use document_layout::LayoutProblem;
 
 use crate::letterhead::Letterhead;
@@ -29,6 +29,8 @@ pub struct SalesQuotationRecord {
     pub ship_to: Option<PartyRecord>,
     pub items: PricedItemsRecord,
     pub comments: Option<String>,
+    pub generated_at: DateTime<Utc>,
+    pub source_reference: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -60,6 +62,8 @@ impl SalesQuotation {
     ) -> Result<Self, DocumentProblem> {
         let shared = PricedDocument::parse::<REFERENCE_ROWS>(
             SharedRecord {
+                generated_at: record.generated_at,
+                source_reference: record.source_reference.as_deref(),
                 extra_details: &record.extra_details,
                 bill_to: &record.bill_to,
                 ship_to: record.ship_to.as_ref(),
@@ -185,6 +189,12 @@ pub(crate) mod tests {
             salesperson: None,
             payment_terms: None,
             extra_details,
+            generated_at: NaiveDate::from_ymd_opt(2026, 12, 22)
+                .unwrap()
+                .and_hms_opt(14, 5, 0)
+                .unwrap()
+                .and_utc(),
+            source_reference: None,
             bill_to: party(),
             ship_to: None,
             items: items(),

@@ -1,9 +1,11 @@
+use chrono::{DateTime, Utc};
 use document_layout::FittedParagraph;
 
 use crate::letterhead::Letterhead;
 use crate::page::{Orientation, Page};
 use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
+use crate::provenance::Provenance;
 use crate::renderer::{Closing, ClosingBlock, Description, Panel, PartyBox};
 
 const TOTALS_SLOTS: u16 = 1;
@@ -54,6 +56,8 @@ pub(crate) fn party_panels<'content>(
 }
 
 pub(crate) struct SharedRecord<'record> {
+    pub(crate) generated_at: DateTime<Utc>,
+    pub(crate) source_reference: Option<&'record str>,
     pub(crate) extra_details: &'record [DetailFieldRecord],
     pub(crate) bill_to: &'record PartyRecord,
     pub(crate) ship_to: Option<&'record PartyRecord>,
@@ -64,6 +68,7 @@ pub(crate) struct SharedRecord<'record> {
 #[derive(Clone, Debug)]
 pub(crate) struct PricedDocument {
     letterhead: Letterhead,
+    provenance: Provenance,
     orientation: Orientation,
     page: Page,
     extra_details: Vec<DetailField>,
@@ -88,6 +93,7 @@ impl PricedDocument {
     ) -> Result<Self, DocumentProblem> {
         let page = Page::new(letterhead.paper(), orientation);
         Ok(Self {
+            provenance: Provenance::parse(record.generated_at, record.source_reference)?,
             extra_details: parse_extra_details(
                 "extra_details",
                 record.extra_details,
@@ -135,6 +141,7 @@ impl PricedDocument {
         Description {
             page: self.page,
             letterhead: &self.letterhead,
+            provenance: &self.provenance,
             title: rows.title,
             number: rows.number,
             header: standard_header(self.orientation, panels),

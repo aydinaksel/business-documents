@@ -4,6 +4,7 @@ use crate::letterhead::Letterhead;
 use crate::page::Page;
 use crate::page_plan::PagePlan;
 use crate::pagination::paginate;
+use crate::provenance::Provenance;
 use crate::sections::{
     COMMENTS_STEPS, DetailBox, Party, SIGNATURE_SLOTS, SIGNATURE_STEPS, Slot, TotalRow,
     draw_comments, draw_continuation, draw_details, draw_document_number, draw_page_indicator,
@@ -100,6 +101,7 @@ impl Closing<'_> {
 pub(crate) struct Description<'content, Line> {
     pub(crate) page: Page,
     pub(crate) letterhead: &'content Letterhead,
+    pub(crate) provenance: &'content Provenance,
     pub(crate) title: &'static str,
     pub(crate) number: &'content str,
     pub(crate) header: Vec<Vec<Panel<'content>>>,
@@ -159,6 +161,7 @@ impl<Line: TableLine> Description<'_, Line> {
             }
             draw_document_number(&mut canvas, self.page, self.number);
             draw_page_indicator(&mut canvas, self.page, page_number, page_count);
+            self.provenance.draw(&mut canvas, self.page);
             builder.push_page(canvas);
         }
         Ok(builder)

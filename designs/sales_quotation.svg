@@ -149,4 +149,5 @@
 <text id="totals.grand_total.value.text" inkscape:label="totals.grand_total.value.text" x="262.1" y="194.25" style="font-family:'Liberation Mono';font-size:3px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">43,473.68</text>
 <text id="document.number" inkscape:label="document.number" x="262.1" y="25.5" style="font-family:'Liberation Mono';font-size:4.5px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">100245</text>
 <text id="document.page" inkscape:label="document.page" x="262.1" y="34.5" style="font-family:'Liberation Mono';font-size:3px;font-weight:bold;fill:#000000;text-anchor:end;white-space:pre">PAGE 1 OF 1</text>
+<text id="footer.provenance" inkscape:label="footer.provenance" x="17.3" y="203.25" style="font-family:'Liberation Mono';font-size:3px;font-weight:normal;fill:#000000;text-anchor:start;white-space:pre">GENERATED 2026-12-22 14:05 UTC · SOURCE SAP 48213</text>
 </svg>

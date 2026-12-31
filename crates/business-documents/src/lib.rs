@@ -10,6 +10,7 @@ mod pagination;
 mod priced_document;
 mod priced_items;
 mod problem;
+mod provenance;
 mod renderer;
 mod sales_order;
 mod sales_quotation;
