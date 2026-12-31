@@ -64,7 +64,7 @@ fn render_packing_list(paper: Paper, orientation: Orientation, line_count: usize
 const BOTH_ORIENTATIONS: &[Orientation] = &[Orientation::Portrait, Orientation::Landscape];
 const LANDSCAPE_ONLY: &[Orientation] = &[Orientation::Landscape];
 
-const BUILT_DOCUMENTS: [(&str, Orientation, &[Orientation], Render); 3] = [
+const BUILT_DOCUMENTS: [(&str, Orientation, &[Orientation], Render); 9] = [
     (
         "sales_quotation",
         Orientation::Landscape,
@@ -82,6 +82,42 @@ const BUILT_DOCUMENTS: [(&str, Orientation, &[Orientation], Render); 3] = [
         Orientation::Landscape,
         LANDSCAPE_ONLY,
         render_packing_list,
+    ),
+    (
+        "ar_invoice",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_ar_invoice,
+    ),
+    (
+        "ar_credit_memo",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_ar_credit_memo,
+    ),
+    (
+        "purchase_request",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_purchase_request,
+    ),
+    (
+        "purchase_order",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_purchase_order,
+    ),
+    (
+        "ap_invoice",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_ap_invoice,
+    ),
+    (
+        "ap_credit_memo",
+        Orientation::Landscape,
+        BOTH_ORIENTATIONS,
+        render_ap_credit_memo,
     ),
 ];
 
@@ -380,6 +416,189 @@ fn sample_packing_list(paper: Paper, orientation: Orientation, line_count: usize
     )
 }
 
+fn generated_at() -> chrono::DateTime<chrono::Utc> {
+    date(22).and_hms_opt(14, 5, 0).unwrap().and_utc()
+}
+
+fn vendor() -> PartyRecord {
+    party(
+        "Anatolian Stone Quarries AS",
+        &["Organize Sanayi Bolgesi 4. Cadde", "Denizli 20330, Turkey"],
+    )
+}
+
+fn our_warehouse() -> PartyRecord {
+    party(
+        "Example Trading Ltd Warehouse",
+        &["1 Example Street", "Long Beach, CA 90805"],
+    )
+}
+
+fn ar_invoice_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::ar_invoice::ArInvoice {
+    let mut record = crate::ar_invoice::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.bill_to = bill_to();
+    record.ship_to = Some(ship_to());
+    crate::ar_invoice::ArInvoice::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_ar_invoice(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &ar_invoice_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn ar_credit_memo_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::ar_credit_memo::ArCreditMemo {
+    let mut record = crate::ar_credit_memo::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.bill_to = bill_to();
+    record.ship_to = Some(ship_to());
+    crate::ar_credit_memo::ArCreditMemo::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_ar_credit_memo(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &ar_credit_memo_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn purchase_request_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::purchase_request::PurchaseRequest {
+    let mut record = crate::purchase_request::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.ship_to = Some(our_warehouse());
+    crate::purchase_request::PurchaseRequest::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_purchase_request(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &purchase_request_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn purchase_order_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::purchase_order::PurchaseOrder {
+    let mut record = crate::purchase_order::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.vendor = vendor();
+    record.ship_to = Some(our_warehouse());
+    crate::purchase_order::PurchaseOrder::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_purchase_order(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &purchase_order_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn ap_invoice_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::ap_invoice::ApInvoice {
+    let mut record = crate::ap_invoice::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.vendor = vendor();
+    record.ship_to = Some(our_warehouse());
+    crate::ap_invoice::ApInvoice::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_ap_invoice(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &ap_invoice_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn ap_credit_memo_on(
+    letterhead: Letterhead,
+    orientation: Orientation,
+    line_count: usize,
+) -> crate::ap_credit_memo::ApCreditMemo {
+    let mut record = crate::ap_credit_memo::tests::sample(
+        items(line_count),
+        Some(COMMENTS.to_string()),
+        generated_at(),
+    );
+    record.source_reference = Some("SAP 48213".to_string());
+    record.vendor = vendor();
+    record.ship_to = Some(our_warehouse());
+    crate::ap_credit_memo::ApCreditMemo::parse_in(&record, letterhead, orientation).unwrap()
+}
+
+fn render_ap_credit_memo(paper: Paper, orientation: Orientation, line_count: usize) -> Rendered {
+    rendered(
+        &ap_credit_memo_on(
+            letterhead(paper, ONE_PIXEL_PNG.to_vec()),
+            orientation,
+            line_count,
+        )
+        .description(),
+    )
+}
+
+fn fbr_logo() -> Vec<u8> {
+    std::fs::read(designs_directory().join("fbr_logo.png")).unwrap()
+}
+
 fn designs_directory() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../designs")
 }
@@ -630,6 +849,66 @@ fn write_the_sample_quotation_when_asked() {
     );
     let packing_list_path = directory.join("packing_list_landscape.pdf");
     std::fs::write(packing_list_path, packing_list.render().unwrap()).unwrap();
+    let document = ar_invoice_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("ar_invoice_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
+    let document = ar_credit_memo_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("ar_credit_memo_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
+    let document = purchase_request_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("purchase_request_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
+    let document = purchase_order_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("purchase_order_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
+    let document = ap_invoice_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("ap_invoice_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
+    let document = ap_credit_memo_on(
+        crate::designs::letterhead(Paper::UsLetter, fbr_logo()),
+        Orientation::Landscape,
+        SAMPLE_LINE_COUNT,
+    );
+    std::fs::write(
+        directory.join("ap_credit_memo_landscape.pdf"),
+        document.render().unwrap(),
+    )
+    .unwrap();
 }
 
 const LONGEST_TITLE_CHARACTERS: u16 = 16;

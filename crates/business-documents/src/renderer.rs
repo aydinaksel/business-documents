@@ -169,10 +169,11 @@ impl<Line: TableLine> Description<'_, Line> {
 
     fn draw_header(&self, canvas: &mut Canvas, plan: &PagePlan) {
         for (row, &first_step) in self.header.iter().zip(&plan.header_row_steps) {
-            let panel_count = u16::try_from(row.len()).unwrap_or(u16::MAX);
             let row_steps = row.iter().map(Panel::steps).max().unwrap_or(0);
             for (position, panel) in (0..).zip(row) {
-                let first_column = self.page.panel_first_column(position, panel_count);
+                let first_column = self
+                    .page
+                    .panel_first_column(position, self.page.panels_across);
                 let slot = Slot {
                     first_column,
                     first_step,

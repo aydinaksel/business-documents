@@ -7,60 +7,88 @@ use crate::priced_items::{PricedItems, PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::provenance::Provenance;
 use crate::renderer::{Closing, ClosingBlock, Description, Panel, PartyBox};
-
-const TOTALS_SLOTS: u16 = 1;
 use crate::sections::{
     DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValues, Party, PartyRecord,
     parse_comments, parse_extra_details, rows_with_extras,
 };
 
-pub(crate) struct HeaderPanels<'content> {
-    pub(crate) references: Panel<'content>,
-    pub(crate) document: Panel<'content>,
-    pub(crate) bill_to: Panel<'content>,
-    pub(crate) ship_to: Panel<'content>,
+const TOTALS_SLOTS: u16 = 1;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct PartyRole {
+    pub(crate) key: &'static str,
+    pub(crate) heading: &'static str,
 }
 
-pub(crate) fn standard_header(
+pub(crate) const BILL_TO: PartyRole = PartyRole {
+    key: "bill_to",
+    heading: "BILL TO",
+};
+pub(crate) const SHIP_TO: PartyRole = PartyRole {
+    key: "ship_to",
+    heading: "SHIP TO",
+};
+pub(crate) const VENDOR: PartyRole = PartyRole {
+    key: "vendor",
+    heading: "VENDOR",
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct NamedParty {
+    role: PartyRole,
+    party: Option<Party>,
+}
+
+pub(crate) fn parse_parties(
+    entries: &[(PartyRole, Option<&PartyRecord>)],
+    page: Page,
+) -> Result<Vec<NamedParty>, DocumentProblem> {
+    entries
+        .iter()
+        .map(|&(role, record)| {
+            Ok(NamedParty {
+                role,
+                party: record
+                    .map(|present| Party::parse(role.key, present, page))
+                    .transpose()?,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn party_panels(parties: &[NamedParty]) -> Vec<Panel<'_>> {
+    parties
+        .iter()
+        .map(|named| {
+            Panel::Party(PartyBox {
+                key: named.role.key,
+                heading: named.role.heading,
+                party: named.party.as_ref(),
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn standard_header<'content>(
     orientation: Orientation,
-    panels: HeaderPanels<'_>,
-) -> Vec<Vec<Panel<'_>>> {
-    let HeaderPanels {
-        references,
-        document,
-        bill_to,
-        ship_to,
-    } = panels;
+    [references, document]: [Panel<'content>; 2],
+    parties: Vec<Panel<'content>>,
+) -> Vec<Vec<Panel<'content>>> {
     match orientation {
-        Orientation::Portrait => vec![vec![references, document], vec![bill_to, ship_to]],
-        Orientation::Landscape => vec![vec![references, document, bill_to, ship_to]],
+        Orientation::Portrait => vec![vec![references, document], parties],
+        Orientation::Landscape => {
+            let mut row = vec![references, document];
+            row.extend(parties);
+            vec![row]
+        }
     }
-}
-
-pub(crate) fn party_panels<'content>(
-    bill_to: &'content Party,
-    ship_to: Option<&'content Party>,
-) -> (Panel<'content>, Panel<'content>) {
-    (
-        Panel::Party(PartyBox {
-            key: "bill_to",
-            heading: "BILL TO",
-            party: Some(bill_to),
-        }),
-        Panel::Party(PartyBox {
-            key: "ship_to",
-            heading: "SHIP TO",
-            party: ship_to,
-        }),
-    )
 }
 
 pub(crate) struct SharedRecord<'record> {
     pub(crate) generated_at: DateTime<Utc>,
     pub(crate) source_reference: Option<&'record str>,
     pub(crate) extra_details: &'record [DetailFieldRecord],
-    pub(crate) bill_to: &'record PartyRecord,
-    pub(crate) ship_to: Option<&'record PartyRecord>,
+    pub(crate) parties: Vec<(PartyRole, Option<&'record PartyRecord>)>,
     pub(crate) items: &'record PricedItemsRecord,
     pub(crate) comments: Option<&'record str>,
 }
@@ -72,8 +100,7 @@ pub(crate) struct PricedDocument {
     orientation: Orientation,
     page: Page,
     extra_details: Vec<DetailField>,
-    bill_to: Party,
-    ship_to: Option<Party>,
+    parties: Vec<NamedParty>,
     items: PricedItems,
     comments: Option<FittedParagraph>,
 }
@@ -100,11 +127,7 @@ impl PricedDocument {
                 REFERENCE_ROWS,
                 page,
             )?,
-            bill_to: Party::parse("bill_to", record.bill_to, page)?,
-            ship_to: record
-                .ship_to
-                .map(|ship_to| Party::parse("ship_to", ship_to, page))
-                .transpose()?,
+            parties: parse_parties(&record.parties, page)?,
             items: PricedItems::parse("items", record.items, page)?,
             comments: parse_comments("comments", record.comments, page, TOTALS_SLOTS)?,
             letterhead,
@@ -125,26 +148,23 @@ impl PricedDocument {
         &'content self,
         rows: DocumentRows<'content, REFERENCE_ROWS>,
     ) -> Description<'content, PricedLine> {
-        let (bill_to, ship_to) = party_panels(&self.bill_to, self.ship_to.as_ref());
-        let panels = HeaderPanels {
-            references: Panel::Details(DetailBox {
+        let details = [
+            Panel::Details(DetailBox {
                 key: "references",
                 rows: rows_with_extras(rows.references, &self.extra_details),
             }),
-            document: Panel::Details(DetailBox {
+            Panel::Details(DetailBox {
                 key: "document",
                 rows: rows.document,
             }),
-            bill_to,
-            ship_to,
-        };
+        ];
         Description {
             page: self.page,
             letterhead: &self.letterhead,
             provenance: &self.provenance,
             title: rows.title,
             number: rows.number,
-            header: standard_header(self.orientation, panels),
+            header: standard_header(self.orientation, details, party_panels(&self.parties)),
             lines: self.items.lines(),
             column_headings: Vec::new(),
             closing: Closing {

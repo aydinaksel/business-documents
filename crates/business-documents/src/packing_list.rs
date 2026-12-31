@@ -4,13 +4,15 @@ use document_layout::{FittedParagraph, LayoutProblem};
 use crate::letterhead::Letterhead;
 use crate::packed_items::{PackedItems, PackedLine, PackedLineRecord, WEIGHT_KEY, WeightUnit};
 use crate::page::{Orientation, Page};
-use crate::priced_document::{HeaderPanels, party_panels, standard_header};
+use crate::priced_document::{
+    BILL_TO, NamedParty, SHIP_TO, parse_parties, party_panels, standard_header,
+};
 use crate::problem::DocumentProblem;
 use crate::provenance::Provenance;
 use crate::renderer::{Closing, ClosingBlock, Description, Panel};
 use crate::sections::{
-    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, Party,
-    PartyRecord, SIGNATURE_SLOTS, parse_comments, parse_extra_details, rows_with_extras,
+    DetailBox, DetailField, DetailFieldRecord, DetailRow, DetailValue, DetailValues, PartyRecord,
+    SIGNATURE_SLOTS, parse_comments, parse_extra_details, rows_with_extras,
 };
 use crate::table::ColumnHeading;
 
@@ -55,8 +57,7 @@ pub struct PackingList {
     total_weight: DetailValue,
     weight_heading: String,
     extra_details: Vec<DetailField>,
-    bill_to: Party,
-    ship_to: Option<Party>,
+    parties: Vec<NamedParty>,
     items: PackedItems,
     comments: Option<FittedParagraph>,
 }
@@ -100,12 +101,13 @@ impl PackingList {
                 REFERENCE_ROWS,
                 page,
             )?,
-            bill_to: Party::parse("bill_to", &record.bill_to, page)?,
-            ship_to: record
-                .ship_to
-                .as_ref()
-                .map(|ship_to| Party::parse("ship_to", ship_to, page))
-                .transpose()?,
+            parties: parse_parties(
+                &[
+                    (BILL_TO, Some(&record.bill_to)),
+                    (SHIP_TO, record.ship_to.as_ref()),
+                ],
+                page,
+            )?,
             comments: parse_comments(
                 "comments",
                 record.comments.as_deref(),
@@ -124,9 +126,8 @@ impl PackingList {
     }
 
     pub(crate) fn description(&self) -> Description<'_, PackedLine> {
-        let (bill_to, ship_to) = party_panels(&self.bill_to, self.ship_to.as_ref());
-        let panels = HeaderPanels {
-            references: Panel::Details(DetailBox {
+        let details = [
+            Panel::Details(DetailBox {
                 key: "references",
                 rows: rows_with_extras(
                     [
@@ -142,7 +143,7 @@ impl PackingList {
                     &self.extra_details,
                 ),
             }),
-            document: Panel::Details(DetailBox {
+            Panel::Details(DetailBox {
                 key: "document",
                 rows: vec![
                     DetailRow::given("customer_number", "CUSTOMER", &self.customer_number),
@@ -152,16 +153,14 @@ impl PackingList {
                     DetailRow::given("total_weight", "WEIGHT", &self.total_weight),
                 ],
             }),
-            bill_to,
-            ship_to,
-        };
+        ];
         Description {
             page: self.page,
             letterhead: &self.letterhead,
             provenance: &self.provenance,
             title: TITLE,
             number: self.packing_list_number.as_str(),
-            header: standard_header(self.orientation, panels),
+            header: standard_header(self.orientation, details, party_panels(&self.parties)),
             lines: self.items.lines(),
             column_headings: vec![ColumnHeading {
                 key: WEIGHT_KEY,

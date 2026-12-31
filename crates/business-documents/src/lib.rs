@@ -1,3 +1,7 @@
+mod ap_credit_memo;
+mod ap_invoice;
+mod ar_credit_memo;
+mod ar_invoice;
 #[cfg(test)]
 mod designs;
 mod formatting;
@@ -11,6 +15,8 @@ mod priced_document;
 mod priced_items;
 mod problem;
 mod provenance;
+mod purchase_order;
+mod purchase_request;
 mod renderer;
 mod sales_order;
 mod sales_quotation;
@@ -18,6 +24,10 @@ mod sections;
 mod style;
 mod table;
 
+pub use ap_credit_memo::{ApCreditMemo, ApCreditMemoRecord};
+pub use ap_invoice::{ApInvoice, ApInvoiceRecord};
+pub use ar_credit_memo::{ArCreditMemo, ArCreditMemoRecord};
+pub use ar_invoice::{ArInvoice, ArInvoiceRecord};
 pub use document_layout::LayoutProblem;
 pub use letterhead::{Letterhead, LetterheadRecord};
 pub use packed_items::{PackedLineRecord, WeightUnit};
@@ -25,6 +35,8 @@ pub use packing_list::{PackingList, PackingListRecord};
 pub use page::Paper;
 pub use priced_items::{PricedItemsRecord, PricedLineRecord, UnitOfMeasure};
 pub use problem::{DocumentProblem, Reason};
+pub use purchase_order::{PurchaseOrder, PurchaseOrderRecord};
+pub use purchase_request::{PurchaseRequest, PurchaseRequestRecord};
 pub use sales_order::{SalesOrder, SalesOrderRecord};
 pub use sales_quotation::{SalesQuotation, SalesQuotationRecord};
 pub use sections::{DetailFieldRecord, PartyRecord};

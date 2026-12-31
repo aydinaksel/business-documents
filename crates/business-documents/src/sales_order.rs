@@ -3,7 +3,7 @@ use document_layout::LayoutProblem;
 
 use crate::letterhead::Letterhead;
 use crate::page::Orientation;
-use crate::priced_document::{DocumentRows, PricedDocument, SharedRecord};
+use crate::priced_document::{BILL_TO, DocumentRows, PricedDocument, SHIP_TO, SharedRecord};
 use crate::priced_items::{PricedItemsRecord, PricedLine};
 use crate::problem::DocumentProblem;
 use crate::renderer::Description;
@@ -63,8 +63,10 @@ impl SalesOrder {
                 generated_at: record.generated_at,
                 source_reference: record.source_reference.as_deref(),
                 extra_details: &record.extra_details,
-                bill_to: &record.bill_to,
-                ship_to: record.ship_to.as_ref(),
+                parties: vec![
+                    (BILL_TO, Some(&record.bill_to)),
+                    (SHIP_TO, record.ship_to.as_ref()),
+                ],
                 items: &record.items,
                 comments: record.comments.as_deref(),
             },
