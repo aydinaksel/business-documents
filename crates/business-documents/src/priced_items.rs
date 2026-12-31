@@ -174,6 +174,7 @@ impl TableLine for PricedLine {
         row_id: &ElementId,
         columns: &[PlacedColumn],
         first_step: u16,
+        steps: u16,
     ) {
         let [
             item_code,
@@ -186,7 +187,6 @@ impl TableLine for PricedLine {
         else {
             return;
         };
-        let steps = self.steps();
         for placed in columns {
             draw_cell(
                 canvas,

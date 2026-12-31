@@ -9,7 +9,7 @@ use crate::sections::{
     draw_details, draw_document_number, draw_page_indicator, draw_party, draw_totals, party_steps,
     rows_steps,
 };
-use crate::table::{TableLine, draw_table};
+use crate::table::{TableLine, draw_table, uniform_row_steps};
 
 pub(crate) struct PartyBox<'content> {
     pub(crate) key: &'static str,
@@ -99,7 +99,8 @@ impl<Line: TableLine> Description<'_, Line> {
             DocumentBuilder::new(&format!("{} {}", self.title, self.number), self.page.grid);
         let logo = builder.add_image(letterhead.logo())?;
         let plan = self.plan();
-        let pages = paginate(self.lines, &plan);
+        let row_steps = uniform_row_steps(self.lines);
+        let pages = paginate(self.lines, row_steps, &plan);
         let page_count = pages.len();
         let mut first_line_position = 0;
         for (page_index, page_lines) in pages.into_iter().enumerate() {
@@ -112,6 +113,7 @@ impl<Line: TableLine> Description<'_, Line> {
                 &plan,
                 first_line_position,
                 page_lines,
+                row_steps,
             );
             first_line_position = first_line_position.saturating_add(page_lines.len());
             let page_number = page_index.saturating_add(1);

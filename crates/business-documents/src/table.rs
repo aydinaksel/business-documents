@@ -113,7 +113,16 @@ pub(crate) trait TableLine {
         row_id: &ElementId,
         columns: &[PlacedColumn],
         first_step: u16,
+        steps: u16,
     );
+}
+
+pub(crate) fn uniform_row_steps<Line: TableLine>(lines: &[Line]) -> u16 {
+    lines
+        .iter()
+        .map(TableLine::steps)
+        .max()
+        .unwrap_or(ROW_STEPS)
 }
 
 pub(crate) fn draw_table<Line: TableLine>(
@@ -122,6 +131,7 @@ pub(crate) fn draw_table<Line: TableLine>(
     plan: &PagePlan,
     first_line_position: usize,
     lines: &[Line],
+    row_steps: u16,
 ) {
     let items_id = ElementId::root("items");
     let header_id = items_id.child("header");
@@ -149,7 +159,7 @@ pub(crate) fn draw_table<Line: TableLine>(
         let row_id = items_id
             .child("row")
             .index(first_line_position.saturating_add(offset));
-        line.draw(canvas, &row_id, &columns, row_step);
-        row_step = row_step.saturating_add(line.steps());
+        line.draw(canvas, &row_id, &columns, row_step, row_steps);
+        row_step = row_step.saturating_add(row_steps);
     }
 }

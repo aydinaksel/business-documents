@@ -1,11 +1,11 @@
 use crate::page_plan::PagePlan;
-use crate::table::TableLine;
 
-pub(crate) fn paginate<'lines, Line: TableLine>(
+pub(crate) fn paginate<'lines, Line>(
     lines: &'lines [Line],
+    row_steps: u16,
     plan: &PagePlan,
 ) -> Vec<&'lines [Line]> {
-    let heights: Vec<u16> = lines.iter().map(TableLine::steps).collect();
+    let heights = vec![row_steps; lines.len()];
     split_into_pages(
         &heights,
         plan.continued_page_row_steps(),
